@@ -38,7 +38,7 @@ async function loadData(){
   const available=sizeOrder(product);selection.size=available.includes('A4')?'A4':available[0]||'A4';
   render();
 }
-function categoryName(id){return(siteData.categories||[]).find(c=>c.id===id)?.name||'InkWaves'}
+function categoryName(id){return(siteData.categories||[]).find(c=>c.id===id)?.name||'InkWave'}
 function sizeOrder(p=product){const global=['A6','A5','A4','A3'].filter(k=>siteData.commerce.sizes[k]),own=p?.sizes&&Object.keys(p.sizes).length?p.sizes:null;return global.filter(k=>!own||(own[k]&&own[k].enabled!==false))}
 function productPrice(p,size){const own=p?.sizes?.[size];return own&&own.price!==null&&own.price!==undefined?Number(own.price):Number(siteData.commerce.sizes[size]?.price||0)}
 function calcPrice(){const c=siteData.commerce;return productPrice(product,selection.size)+(c.finishes[selection.finish]?.price||0)}
@@ -57,15 +57,15 @@ function renderMockups(){
 function updateMockupSlider(){const track=$('#productMockupTrack');track.style.transform='none';$('#productMockupCounter').textContent=''}
 function changeMockup(){return}
 function render(){
-  document.title=`${product.name} — InkWaves`;
+  document.title=`${product.name} — InkWave`;
   $('#productName').textContent=product.name;$('#crumbName').textContent=product.name;$('#productCategory').textContent=categoryName(product.category);$('#productDescription').textContent=product.description||'';
   if(product.badge){$('#productBadge').hidden=false;$('#productBadge').textContent=product.badge}
   const sizes=sizeOrder(product),lowest=sizes.length?Math.min(...sizes.map(k=>productPrice(product,k))):0;$('#fromPrice').textContent=formatINR(lowest);
   renderChoiceGroup($('#detailSizeOptions'),Object.fromEntries(sizes.map(k=>[k,{...siteData.commerce.sizes[k],price:productPrice(product,k),label:k}])),selection.size,'size',true);
   renderChoiceGroup($('#detailFinishOptions'),siteData.commerce.finishes,selection.finish,'finish');
   renderMockups();renderOffers();renderRelated();updatePrice();updateCartCount();wireImageFallbacks(document);
-  if($('#footerEmail'))$('#footerEmail').href=`mailto:${siteData.settings?.email||'hello@inkwave.in'}`;
-  if($('#footerInstagram'))$('#footerInstagram').href=siteData.settings?.instagram||'https://instagram.com';
+  if($('#footerEmail'))$('#footerEmail').href=`mailto:${siteData.settings?.email||'helloinkwave.in@gmail.com'}`;
+  if($('#footerInstagram'))$('#footerInstagram').href=siteData.settings?.instagram||'https://instagram.com/inkwavesnitk';
 }
 function updatePrice(){const s=siteData.commerce.sizes[selection.size];$('#sizeDetail').textContent=`${selection.size} · ${s.detail||''}`;$('#detailOffer').textContent=s.offer||'';$('#detailPrice').textContent=formatINR(calcPrice());document.querySelectorAll('[data-choice]').forEach(b=>b.classList.toggle('active',selection[b.dataset.choice]===b.dataset.value))}
 function renderOffers(){const sizes=siteData.commerce.sizes;$('#productOfferGrid').innerHTML=['A3','A4','A5','A6'].filter(k=>sizes[k]).map(k=>`<article class="offer-card"><div><span class="size">${k}</span><span class="price">${formatINR(sizes[k].price)} each</span></div><strong>${esc(sizes[k].offer)}</strong><small>Automatically applied when the required number of ${k} posters is in your bag.</small></article>`).join('')}
@@ -82,4 +82,4 @@ function showToast(msg){const t=$('#productToast');t.textContent=msg;t.classList
 document.addEventListener('click',e=>{const b=e.target.closest('[data-choice]');if(b){selection[b.dataset.choice]=b.dataset.value;updatePrice();return}const d=e.target.closest('[data-mockup-dot]');if(d){mockupIndex=Number(d.dataset.mockupDot)||0;updateMockupSlider()}});
 $('#productMockupPrev').addEventListener('click',()=>changeMockup(-1));$('#productMockupNext').addEventListener('click',()=>changeMockup(1));$('#detailAddToBag').addEventListener('click',addToBag);
 let touchX=0;$('#productMockupSlider').addEventListener('touchstart',e=>{touchX=e.touches[0].clientX},{passive:true});$('#productMockupSlider').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchX;if(Math.abs(dx)>45)changeMockup(dx<0?1:-1)},{passive:true});
-loadData().catch(e=>{console.error(e);$('#productName').textContent='PRODUCT NOT FOUND';$('#productDescription').textContent='Return to the shop and choose another InkWaves poster.'});
+loadData().catch(e=>{console.error(e);$('#productName').textContent='PRODUCT NOT FOUND';$('#productDescription').textContent='Return to the shop and choose another InkWave poster.'});

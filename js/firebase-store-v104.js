@@ -148,7 +148,7 @@ async function loadMergedData(baseData, options = {}) {
       if (s.commerce) base.commerce = { ...base.commerce, ...s.commerce };
       if (Array.isArray(s.heroSlides)) base.heroSlides = s.heroSlides;
       if (Array.isArray(s.reviews)) base.reviews = s.reviews;
-      // Compatibility with older InkWaves builds that stored the catalog in
+      // Compatibility with older InkWave builds that stored the catalog in
       // settings/store rather than one Firestore document per product/category.
       if (Array.isArray(s.products)) legacyProducts = s.products;
       if (Array.isArray(s.categories)) legacyCategories = s.categories;
@@ -210,8 +210,8 @@ async function loadMergedData(baseData, options = {}) {
     lastLoaded = clone(base);
     return base;
   } catch (error) {
-    console.error('InkWaves Firebase load failed:', error);
-    throw new Error('Could not connect to the InkWaves Firebase catalog.');
+    console.error('InkWave Firebase load failed:', error);
+    throw new Error('Could not connect to the InkWave Firebase catalog.');
   }
 }
 
@@ -441,7 +441,7 @@ async function optimizeCatalogMedia(data) {
 
 
 /**
- * Restore the archived InkWaves catalog without overwriting current products.
+ * Restore the archived InkWave catalog without overwriting current products.
  * Only IDs missing from the dedicated Firestore collections are created.
  * Existing modern product/category documents always win.
  */
@@ -606,7 +606,7 @@ async function signInAdmin(email, password) {
   const credential = await signInWithEmailAndPassword(auth, String(email || '').trim(), password || '');
   if (!isAdminUser(credential.user)) {
     await signOut(auth);
-    throw new Error('This Firebase account is not authorized for InkWaves admin.');
+    throw new Error('This Firebase account is not authorized for InkWave admin.');
   }
   return credential.user;
 }
