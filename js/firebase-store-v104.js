@@ -562,8 +562,7 @@ async function createCheckoutOrder(orderInput) {
     coupon: orderInput?.coupon || '',
     paymentStatus: 'pending',
     fulfillmentStatus: 'New',
-    paymentMethod: orderInput?.paymentMethod === 'cod' ? 'cod' : 'online',
-    paymentSource: orderInput?.paymentMethod === 'cod' ? 'cash-on-delivery' : 'razorpay-secure-link',
+    paymentSource: 'razorpay-secure-link',
     razorpayPaymentId: '',
     createdAt,
     updatedAt: createdAt

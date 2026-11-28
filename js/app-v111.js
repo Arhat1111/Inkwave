@@ -368,7 +368,8 @@ async function startSecureRazorpayPayment(customer,localTotals,paymentWindow){
 
   let created;
   try{
-    created=await window.INKWAVES_FIREBASE.createCheckoutOrder({customer,items:orderItems,totals:{...official},coupon:state.coupon||''});
+    const {codFee:_cf,paymentMethod:_pm,...onlineTotals}=official;
+    created=await window.INKWAVES_FIREBASE.createCheckoutOrder({customer,items:orderItems,totals:onlineTotals,coupon:state.coupon||''});
   }catch(err){
     const message=String(err?.message||'');
     if(message.toLowerCase().includes('missing or insufficient permissions')||String(err?.code||'').includes('permission-denied')){
