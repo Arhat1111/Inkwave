@@ -59,7 +59,7 @@
   if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const s=document.createElement('script');
   s.type='module';
-  s.src='js/firebase-store-v104.js?v=105';
+  s.src='js/firebase-store-v104.js?v=111';
   s.onerror=function(){
     window.INKWAVES_FIREBASE_LOAD_ERROR=new Error('Firebase module could not be loaded.');
     window.dispatchEvent(new CustomEvent('inkwaves-firebase-error',{detail:{message:'Firebase module could not be loaded.'}}));
@@ -67,7 +67,7 @@
   document.head.appendChild(s);
 })();
 </script>
-  <script src="js/payment-config.js?v=109"></script>
+  <script src="js/payment-config.js?v=110"></script>
   <script src="js/products-v101.js"></script>
 </body>
 </html>

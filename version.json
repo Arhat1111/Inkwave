@@ -1,10 +1,11 @@
 {
   "website": "InkWaves",
-  "build": "10.9",
-  "delivery_fix": "backward-compatible-v105-v108",
+  "build": "11.0",
+  "delivery_fix": "minimum-200-shipping-69-free-from-350",
   "minimum_order_value": 200,
   "delivery_charge": 69,
   "free_delivery_above": 350,
   "payment_worker": "https://inkwaves-payments.arhatshah123.workers.dev",
-  "required_worker_version": "10.7"
+  "required_worker_version": "11.0",
+  "free_delivery_at_or_above": 350
 }
