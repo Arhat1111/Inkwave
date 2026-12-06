@@ -257,13 +257,29 @@
   // ---------- Ready-made wall setups (curated in the admin panel) ----------
   // siteData.settings.wallSetups = [{ id, name, tagline, layout, active, spots: [productId…] }]
   const setupMediaAsked = new Set();
+  // Images the admin uploaded for a setup ("img:<id>" spots), loaded from Firebase.
+  const wallImgs = new Map(), wallImgAsked = new Set();
+  function loadWallImgs(raw) {
+    const fbs = window.INKWAVES_FIREBASE;
+    if (!fbs?.loadWallMedia) return;
+    const need = [...new Set(raw.flatMap(x => (x?.spots || []).filter(v => String(v).startsWith('img:')).map(v => String(v).slice(4))))].filter(id => !wallImgAsked.has(id));
+    if (!need.length) return;
+    need.forEach(id => wallImgAsked.add(id));
+    fbs.loadWallMedia(need).then(m => { Object.entries(m).forEach(([k, v]) => v && wallImgs.set(k, v)); renderSetups(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; })
+      .catch(() => need.forEach(id => wallImgAsked.delete(id)));
+  }
   function setupList() {
     const raw = (typeof siteData !== 'undefined' && Array.isArray(siteData?.settings?.wallSetups)) ? siteData.settings.wallSetups : [];
+    loadWallImgs(raw);
     const byId = new Map(catalog().map(p => [String(p.id), p]));
     return raw.filter(x => x && x.active !== false).map(x => {
       const l = layouts.find(k => k.id === x.layout);
       if (!l) return null;
-      const items = l.spots.map((_, i) => byId.get(String((x.spots || [])[i] || '')) || null);
+      const items = l.spots.map((_, i) => {
+        const v = String((x.spots || [])[i] || '');
+        if (v.startsWith('img:')) { const src = wallImgs.get(v.slice(4)); return src ? { id: v, name: x.name || 'InkWave design', image: src, category: null, own: true } : null; }
+        return byId.get(v) || null;
+      });
       if (items.some(p => !p)) return null;            // incomplete setups stay hidden
       return { ...x, l, items };
     }).filter(Boolean);
@@ -274,7 +290,7 @@
     const list = setupList();
     sec.hidden = !list.length;
     if (!list.length) return;
-    const missing = list.flatMap(x => x.items).filter(p => !p.image && !setupMediaAsked.has(p.id));
+    const missing = list.flatMap(x => x.items).filter(p => !p.own && !p.image && !setupMediaAsked.has(p.id));
     if (missing.length && typeof hydrateProductMedia === 'function') {
       missing.forEach(p => setupMediaAsked.add(p.id));
       hydrateProductMedia(missing).then(renderSetups).catch(() => {});
@@ -363,7 +379,8 @@
     q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul><p>Big centre prints arrive as numbered A3 pieces. Lay them out in order and they join edge to edge into one picture.</p>`;
     q('#wallPageHang').textContent = `The finished wall covers about ${l.feet}. Start with the centre print at eye level, then place the rest around it, leaving 2–3 cm gaps as shown. Double-sided tape or glue dots work well on painted walls.`;
     // Posters used in this wall
-    const seen = new Set(), uniq = x.items.filter(p => !seen.has(p.id) && seen.add(p.id));
+    const seen = new Set(), uniq = x.items.filter(p => !p.own && !seen.has(p.id) && seen.add(p.id));
+    q('#wallPagePosters').closest('.wall-page-section').hidden = !uniq.length;
     q('#wallPagePosters').innerHTML = uniq.map(p => `<a class="wall-page-poster" href="product.html?id=${encodeURIComponent(p.id)}"><img src="${escapeHTML(img(p))}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${escapeHTML(p.name || 'InkWave poster')}</span></a>`).join('');
     q('#wallPagePostersCount').textContent = `${uniq.length} DESIGN${uniq.length === 1 ? '' : 'S'}`;
     const sim = similarSetups(x);
@@ -515,8 +532,9 @@
       : `${s.land ? `${s.h} × ${s.w}` : `${s.w} × ${s.h}`} cm print.`;
     q('#wallSheetRemove').hidden = !wall.spots[index];
     const cur = wall.spots[index], swap = q('#wallSheetSwap');
-    if (swap) { swap.hidden = !(cur && cur.catalog); swap.textContent = 'SWAP FOR ANOTHER INKWAVE POSTER'; }
-    if (cur && cur.catalog) q('#wallSheetNote').textContent = `InkWave poster: ${cur.catalog.name}. Upload your own photo to replace it, or swap for another poster.`;
+    const curCat = cur && cur.catalog ? (cur.product?.category || catalog().find(p => p.id === cur.catalog.id)?.category) : null;
+    if (swap) { swap.hidden = !(cur && cur.catalog && curCat); swap.textContent = 'SWAP FOR ANOTHER INKWAVE POSTER'; }
+    if (cur && cur.catalog) q('#wallSheetNote').textContent = curCat ? `InkWave poster: ${cur.catalog.name}. Upload your own photo to replace it, or swap for another poster.` : 'InkWave design for this wall. Upload your own photo or paste a Pinterest link to replace it.';
     const prev = q('#wallSheetPreview');
     if (prev) {
       const got = wall.spots[index];

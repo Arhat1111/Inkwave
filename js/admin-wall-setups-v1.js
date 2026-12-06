@@ -2,7 +2,9 @@
  * Needs js/wall-layouts-v3.js. Uses the admin page's global `data` and `status()`.
  * Setups are saved with "Save all changes" inside data.settings.wallSetups:
  *   [{ id, name, tagline, layout, active, spots: [productId, …] }]
- * Each spot holds a catalog product id; the homepage only shows a setup once
+ * Each spot holds a catalog product id, or "img:<id>" for an image the admin uploaded
+ * from a computer or Pinterest (saved in Firebase as settings/wall-media-<id>).
+ * The homepage only shows a setup once
  * every spot has a poster. Customers can still swap any poster for their own photo.
  */
 (function () {
@@ -21,6 +23,69 @@
   const thumb = (src, w = 360) => String(src || '').includes('drive.google.com/thumbnail') ? String(src).replace(/([?&]sz=)w\d+/, `$1w${w}`) : String(src || '');
   const layoutOf = x => layouts().find(l => l.id === x.layout) || layouts()[0];
 
+  // ---- Admin-uploaded wall images ----
+  const own = new Map();            // id -> data URL ('' while loading)
+  const isOwn = v => String(v || '').startsWith('img:');
+  const ownId = v => String(v).slice(4);
+  const fb = () => window.INKWAVES_FIREBASE;
+  function spotImage(v, w) {
+    if (!v) return '';
+    if (isOwn(v)) return own.get(ownId(v)) || '';
+    return thumb(product(v)?.image, w);
+  }
+  function spotLabel(v) { return isOwn(v) ? 'Your uploaded image' : (product(v)?.name || ''); }
+  const asked = new Set();
+  function ensureOwn() {
+    if (!fb()?.loadWallMedia) return;
+    const need = [...new Set((store() || []).flatMap(x => (x.spots || []).filter(isOwn).map(ownId)))].filter(id => !own.has(id) && !asked.has(id));
+    if (!need.length) return;
+    need.forEach(id => asked.add(id));
+    fb().loadWallMedia(need).then(m => { Object.entries(m).forEach(([k, v]) => { if (v) own.set(k, v); }); render(); renderPicker(); }).catch(() => need.forEach(id => asked.delete(id)));
+  }
+  async function blobToDataUrl(blob) {
+    return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  }
+  async function saveOwnImage(blob) {
+    if (!fb()?.saveWallMedia || !fb()?.compressImageDataUrl) throw new Error('Firebase is not ready yet. Wait a moment and try again.');
+    if (!String(blob.type || '').startsWith('image/')) throw new Error('Choose a JPG, PNG or WebP image.');
+    if (blob.size > 25 * 1024 * 1024) throw new Error('Image must be under 25 MB.');
+    // Big enough to print well, small enough for one Firestore document.
+    const data = await fb().compressImageDataUrl(await blobToDataUrl(blob), { maxChars: 900000, maxWidth: 2600, maxHeight: 2600 });
+    const id = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    await fb().saveWallMedia(id, data);
+    own.set(id, data);
+    return `img:${id}`;
+  }
+  async function pinterestBlob(link) {
+    const value = String(link || '').trim();
+    if (!/pin\.it|pinterest\.|pinimg\.com/i.test(value)) throw new Error('Paste a Pinterest link (pin.it/… or pinterest.com/pin/…).');
+    const base = window.INKWAVES_PAYMENT_API_BASE || '';
+    const res = await fetch(`${base}/api/pinterest-image?url=${encodeURIComponent(value)}`, { cache: 'no-store' });
+    if (!res.ok || !String(res.headers.get('Content-Type') || '').startsWith('image/')) {
+      let msg = 'Pinterest would not share that image. Save it and upload it instead.';
+      try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
+      throw new Error(msg);
+    }
+    return res.blob();
+  }
+  async function useImage(getBlob, btn, busyText) {
+    if (!pick) return;
+    const target = { ...pick };
+    const old = btn ? btn.firstChild.textContent : '';
+    try {
+      if (btn) { btn.setAttribute('disabled', ''); btn.disabled = true; btn.firstChild.textContent = busyText; }
+      say('Saving image to Firebase…');
+      const ref = await saveOwnImage(await getBlob());
+      const x = store().find(k => k.id === target.id);
+      if (x) x.spots[target.spot] = ref;
+      say('Image saved. Press Save all changes to publish the setup.');
+      pick = null; render(); renderPicker();
+    } catch (err) {
+      const e = $('#wsPickError'); if (e) e.textContent = err.message || 'That image could not be used.';
+      if (btn) { btn.removeAttribute('disabled'); btn.disabled = false; btn.firstChild.textContent = old; }
+    }
+  }
+
   let openId = null;                       // setup being edited
   let pick = null;                         // { id, spot } while the poster picker is open
   let pickQuery = '', pickCat = '';
@@ -37,16 +102,17 @@
     const list = store();
     if (!root || !list) return;
     if (!layouts().length) { root.innerHTML = '<p>Wall layouts did not load. Refresh the page.</p>'; return; }
+    ensureOwn();
     root.innerHTML = list.length ? list.map((x, i) => card(x, i)).join('') :
       '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>';
   }
 
   function card(x, i) {
     const l = fit(x);
-    const filled = x.spots.filter(id => product(id)).length, total = l.spots.length;
+    const filled = x.spots.filter(v => isOwn(v) || product(v)).length, total = l.spots.length;
     const complete = filled === total;
     const open = openId === x.id;
-    const imgs = x.spots.map(id => thumb(product(id)?.image, 420));
+    const imgs = x.spots.map(v => spotImage(v, 420));
     const cats = (typeof data !== 'undefined' && Array.isArray(data.categories)) ? data.categories : [];
     return `<section class="ws-card ${open ? 'open' : ''}" data-ws="${esc(x.id)}">
       <div class="ws-summary">
@@ -74,10 +140,10 @@
         <div class="ws-editor">
           <div class="ws-wall">${window.inkwaveWallMock(l, imgs, { spotAttr: 'ws-spot', numbers: true })}</div>
           <div class="ws-tools">
-            <p><b>Tap a frame</b> to choose its poster. The big split frames print one poster across several A3 sheets, so use landscape artwork there when you have it.</p>
+            <p><b>Tap a frame</b> to choose a poster from your catalog, upload an image from your computer, or paste a Pinterest link. The big split frames print one image across several A3 sheets, so use landscape artwork there.</p>
             <div class="ws-fill"><select data-ws-fillcat>${cats.map(c => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join('')}</select><button type="button" data-ws-fill>Fill empty frames</button></div>
             <button type="button" data-ws-clear>Clear all posters</button>
-            <ol class="ws-spot-list">${l.spots.map((s, k) => { const p = product(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}"><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc A3 split` : s.size}</span><b>${p ? esc(p.name) : '— choose poster —'}</b></button></li>`; }).join('')}</ol>
+            <ol class="ws-spot-list">${l.spots.map((s, k) => { const lab = spotLabel(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}"><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc A3 split` : s.size}</span><b>${lab ? esc(lab) : '— choose image —'}</b></button></li>`; }).join('')}</ol>
           </div>
         </div>
       </div>` : ''}
@@ -100,8 +166,15 @@
       (!ql || `${p.name} ${p.id} ${p.category}`.toLowerCase().includes(ql))).slice(0, 120);
     modal.hidden = false;
     modal.innerHTML = `<div class="ws-picker-backdrop" data-ws-close></div>
-      <div class="ws-picker-card">
+      <div class="ws-picker-card">${isOwn(x.spots[pick.spot]) ? '' : ''}
         <div class="ws-picker-head"><strong>Frame ${pick.spot + 1} · ${s.split ? `${s.cols * s.rows}-piece A3 split` : s.size}</strong><button type="button" data-ws-close>×</button></div>
+        <div class="ws-picker-own">
+          <label class="ws-own-upload">⬆ UPLOAD FROM COMPUTER<input type="file" id="wsOwnFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+          <form class="ws-own-pin" id="wsOwnPin"><input type="url" id="wsOwnPinInput" placeholder="…or paste a Pinterest link" inputmode="url"><button type="submit" id="wsOwnPinBtn">ADD FROM PINTEREST</button></form>
+          <p class="ws-pick-error" id="wsPickError"></p>
+          ${s.split ? `<p class="ws-pick-tip">This frame prints one image across ${s.cols * s.rows} A3 sheets (${Math.round(s.w)} × ${Math.round(s.h)} cm), so upload a large, sharp, ${s.w > s.h ? 'landscape' : 'portrait'} image.</p>` : ''}
+        </div>
+        <div class="ws-picker-or"><span>OR PICK FROM YOUR CATALOG</span></div>
         <div class="ws-picker-filters"><input id="wsPickQuery" type="search" placeholder="Search posters by name or ID" value="${esc(pickQuery)}">
           <select id="wsPickCat"><option value="">All categories</option>${cats.map(c => `<option value="${esc(c.id)}" ${c.id === pickCat ? 'selected' : ''}>${esc(c.name || c.id)}</option>`).join('')}</select></div>
         <div class="ws-picker-grid">${list.length ? list.map(p => `<button type="button" class="${String(x.spots[pick.spot]) === String(p.id) ? 'on' : ''}" data-ws-pick="${esc(p.id)}"><img src="${esc(thumb(p.image, 300))}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${esc(p.name)}</span></button>`).join('') : '<p>No posters match.</p>'}</div>
@@ -164,7 +237,16 @@
     }
     if (e.target.id === 'wsPickQuery') { pickQuery = e.target.value; const pos = e.target.selectionStart; renderPicker(); const i = $('#wsPickQuery'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
   });
-  document.addEventListener('change', e => { if (e.target.id === 'wsPickCat') { pickCat = e.target.value; renderPicker(); } });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'wsPickCat') { pickCat = e.target.value; renderPicker(); }
+    if (e.target.id === 'wsOwnFile') { const f = e.target.files[0]; if (f) useImage(async () => f, e.target.closest('label'), 'SAVING IMAGE…'); }
+  });
+  document.addEventListener('submit', e => {
+    if (e.target.id !== 'wsOwnPin') return;
+    e.preventDefault();
+    const link = $('#wsOwnPinInput')?.value;
+    useImage(() => pinterestBlob(link), $('#wsOwnPinBtn'), 'GETTING IMAGE…');
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pick) { pick = null; renderPicker(); } });
 
   window.renderWallSetupsAdmin = render;

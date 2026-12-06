@@ -48,6 +48,7 @@ const auth = getAuth(app);
 let lastLoaded = null;
 let lastCatalogDocs = { products: [], categories: [] };
 const mediaCache = {
+  wall: new Map(),
   product: new Map(),
   category: new Map(),
   review: new Map()
@@ -101,6 +102,22 @@ async function loadMediaBatch(kind, ids) {
     rows.forEach(([id, value]) => { if (value) out[id] = value; });
   }
   return out;
+}
+
+// Ready-made wall images uploaded by the admin (from a computer or Pinterest).
+// Stored like product media: settings/wall-media-<id> = { image }.
+async function loadWallMedia(ids) {
+  const rows = await loadMediaBatch('wall', ids);
+  return Object.fromEntries(Object.entries(rows).map(([id, value]) => [id, value?.image || '']));
+}
+async function saveWallMedia(id, image) {
+  requireAdmin();
+  const key = String(id || '').trim();
+  if (!/^[A-Za-z0-9_-]{4,60}$/.test(key)) throw new Error('Invalid wall image id.');
+  if (!String(image || '').startsWith('data:image/')) throw new Error('Wall image must be an image.');
+  await setDoc(doc(db, 'settings', mediaDocId('wall', key)), { image });
+  mediaCache.wall.set(key, { image });
+  return key;
 }
 
 async function loadProductMedia(ids) {
@@ -661,7 +678,7 @@ async function compressImageDataUrl(dataUrl, options = {}) {
 window.INKWAVES_FIREBASE = {
   app, db, auth, ADMIN_UID,
   loadMergedData, saveWholeStore, optimizeCatalogMedia, restoreArchivedCatalog, deleteProduct, deleteCategory,
-  loadProductMedia, loadCategoryMedia, loadReviewMedia,
+  loadProductMedia, loadCategoryMedia, loadReviewMedia, loadWallMedia, saveWallMedia,
   createCheckoutOrder, loadCheckoutOrders, loadOrderPhotos, updateCheckoutOrder, checkoutOrderId,
   signInAdmin, signOutAdmin, getAdminIdToken, waitForAuth,
   currentUser, isAdminUser,
