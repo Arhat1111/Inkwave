@@ -7,7 +7,7 @@
 
 .product-uploader{background:#fff;border:1px solid #bdbdb7;padding:24px;margin-bottom:34px}.uploader-heading{display:flex;justify-content:space-between;gap:24px;align-items:end;padding-bottom:18px;border-bottom:1px solid #ddd}.uploader-heading span{font-size:8px;font-weight:600;letter-spacing:.14em;color:#777}.uploader-heading h3,.manage-products-head h3{font-family:Oswald,sans-serif;font-size:32px;font-weight:500;margin:4px 0 0}.uploader-heading p,.manage-products-head p{margin:0;color:#777;font-size:10px}.uploader-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}.uploader-field label{display:block;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}.uploader-field input,.uploader-field textarea,.uploader-field select{width:100%;border:1px solid #aaa;background:#fff;padding:12px;font:inherit;font-size:12px;outline:none}.uploader-field textarea{min-height:100px;resize:vertical}.uploader-wide{grid-column:1/-1}.new-product-upload{display:grid;grid-template-columns:minmax(220px,.65fr) minmax(260px,1.35fr);gap:14px;align-items:stretch}.new-product-upload>input{align-self:start}.new-product-preview{min-height:180px;border:1px dashed #aaa;background:#f4f4ef;display:grid;place-items:center;overflow:hidden}.new-product-preview span{font-size:10px;color:#777}.new-product-preview img{width:100%;height:220px;object-fit:contain;background:#eee}.uploader-sizes{margin-top:22px;padding-top:20px;border-top:1px solid #ddd}.uploader-size-head{display:flex;justify-content:space-between;gap:15px;align-items:end;margin-bottom:12px}.uploader-size-head strong{font-size:11px;text-transform:uppercase;letter-spacing:.05em}.uploader-size-head span{font-size:9px;color:#777}.uploader-size-grid,.edit-size-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.uploader-size-card,.edit-size-card{border:1px solid #ccc;background:#fafaf7;padding:12px}.uploader-size-card{display:grid;gap:10px}.size-toggle,.edit-size-toggle{display:flex;align-items:center;gap:8px}.size-toggle input,.edit-size-toggle input{width:auto}.size-toggle b{font-family:Oswald;font-size:24px;font-weight:500}.uploader-size-card small{color:#777;font-size:8px;min-height:24px}.price-input{display:flex;align-items:center;gap:5px;font-size:12px}.price-input input,.edit-size-card span input{width:100%;border:0;border-bottom:1px solid #aaa;background:transparent;padding:6px 2px;outline:none}.uploader-actions{display:flex;align-items:center;gap:14px;margin-top:20px}.publish-product{border:1px solid #111;background:#111;color:#fff;padding:14px 24px;text-transform:uppercase;font-size:10px;font-weight:600}.publish-product:disabled{opacity:.55}.uploader-actions span{font-size:10px;color:#666}.manage-products-head{margin:8px 0 16px;display:flex;justify-content:space-between;align-items:end}.product-size-editor>label small{font-weight:400;color:#777;text-transform:none;margin-left:4px}.edit-size-card{display:grid;gap:10px}.edit-size-card strong{font-size:12px}.edit-size-card span{display:flex;align-items:center;gap:4px;font-size:10px}@media(max-width:900px){.uploader-size-grid,.edit-size-grid{grid-template-columns:1fr 1fr}}@media(max-width:620px){.uploader-grid,.new-product-upload{grid-template-columns:1fr}.uploader-size-grid,.edit-size-grid{grid-template-columns:1fr 1fr}.uploader-heading,.uploader-size-head,.uploader-actions{align-items:flex-start;flex-direction:column}.publish-product{width:100%}}@media(max-width:390px){.uploader-size-grid,.edit-size-grid{grid-template-columns:1fr}}
 
-</style><link rel="stylesheet" href="css/admin.css?v=104"><style>
+</style><link rel="stylesheet" href="css/admin.css?v=117"><link rel="stylesheet" href="css/wall-mock-v1.css?v=1"><style>
 .review-media-block{grid-column:1/-1;border-top:1px solid #ddd;padding-top:14px}.review-media-block>label{display:block;font-size:8px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}.review-media-actions{display:flex;gap:8px;flex-wrap:wrap}.review-media-actions button{border:1px solid #111;background:#111;color:#fff;padding:10px 13px;font-size:9px;text-transform:uppercase}.review-media-actions button.secondary{background:#fff;color:#111}.review-product-admin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}.review-product-admin-thumb{position:relative;border:1px solid #ccc;background:#f6f6f2;aspect-ratio:4/5;min-height:170px;overflow:hidden;cursor:zoom-in}.review-product-admin-thumb img{width:100%;height:100%;object-fit:contain;background:#f1f1ec}.review-editor-card textarea[data-review-field="text"]{min-height:170px;line-height:1.65}.review-editor-card input[data-review-field="title"]{font-weight:600}.review-editor-card .review-writing-help{display:block;margin-top:6px;color:#777;font-size:9px;line-height:1.45}.review-product-admin-thumb button{position:absolute;right:4px;top:4px;width:28px;height:28px;border:1px solid #111;background:#fff;color:#111;font-size:15px}.review-media-note{display:block;margin-top:7px;color:#777;font-size:9px;line-height:1.5}@media(max-width:700px){.review-product-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -22,7 +22,7 @@
 </form><div class="status" id="loginStatus"></div></section>
 <section id="dashboard" hidden>
 <div class="dashboard-intro"><div><p>NO-CODE STORE MANAGER</p><h1>Website Control Panel</h1></div><button class="save-all" id="saveAll">Save all changes</button></div>
-<nav class="tabs"><button class="active" data-tab="orders">Orders</button><button data-tab="content">Site content</button><button data-tab="hero">Hero slider</button><button data-tab="categories">Categories</button><button data-tab="products">Products</button><button data-tab="reviews">Reviews</button><button data-tab="commerce">Pricing & offers</button></nav>
+<nav class="tabs"><button class="active" data-tab="orders">Orders</button><button data-tab="content">Site content</button><button data-tab="hero">Hero slider</button><button data-tab="categories">Categories</button><button data-tab="products">Products</button><button data-tab="walls">Wall setups</button><button data-tab="reviews">Reviews</button><button data-tab="commerce">Pricing & offers</button></nav>
 <div class="panel active" id="panel-orders"><div class="panel-title"><div><h2>Orders</h2><p>Paid and pending Razorpay orders appear here automatically. Download invoices, update fulfilment status, or resend notifications.</p></div><button id="refreshOrders">↻ Refresh orders</button></div><div class="order-stats" id="orderStats"></div><div class="order-list" id="orderList"></div></div>
 <div class="panel" id="panel-content"><div class="grid-2" id="contentFields"></div></div>
 <div class="panel" id="panel-hero"><div class="panel-title"><div><h2>Vertical hero slider</h2><p>Add, remove and reorder slider cards. Use paths such as <code>assets/pack-velocity.svg</code> or upload an image.</p></div><button id="addSlide">+ Add slide</button></div><div id="heroEditor" class="editor-list"></div></div>
@@ -56,6 +56,7 @@
   <div class="manage-products-head"><div><h3>Manage products</h3><p>Edit or remove existing products below.</p></div></div>
   <div class="admin-catalog-tools"><input id="adminProductSearch" type="search" placeholder="Search products by title, category or ID"><span id="adminProductCount"></span></div><div id="productEditor" class="product-editor-grid"></div><button type="button" class="admin-load-more" id="adminLoadMore">Load more products</button>
 </div>
+<div class="panel" id="panel-walls"><div class="panel-title"><div><h2>Ready-made wall setups</h2><p>Your curated walls for the homepage. Pick a layout and a poster for every frame. Customers can still swap any poster for their own photo. Only complete setups go live, after you press <b>Save all changes</b>.</p></div><button id="addWallSetup">+ New wall setup</button></div><div id="wallSetupEditor" class="ws-list"></div></div>
 <div class="panel" id="panel-reviews"><div class="panel-title"><div><h2>Customer reviews</h2><p>Add genuine customer feedback, customer photos, and received-product photos here. Reviews publish to the homepage after saving.</p></div><button id="addReview">+ Add review</button></div><div id="reviewEditor" class="editor-list"></div></div>
 <div class="panel" id="panel-commerce"><div class="panel-title"><div><h2>Pricing, offers & checkout</h2><p>Change the price or offer copy for each size. Cart and server checkout use the same values.</p></div></div><div id="commerceEditor"></div></div>
 <div class="floating-status" id="saveStatus"></div>
@@ -70,7 +71,7 @@ window.INKWAVE_DEFAULT_DATA = {"settings":{"announcement":"","heroKicker":"POSTE
   if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const s=document.createElement('script');
   s.type='module';
-  s.src='js/firebase-store-v104.js?v=111';
+  s.src='js/firebase-store-v104.js?v=112';
   s.onerror=function(){
     window.INKWAVES_FIREBASE_LOAD_ERROR=new Error('Firebase module could not be loaded.');
     window.dispatchEvent(new CustomEvent('inkwaves-firebase-error',{detail:{message:'Firebase module could not be loaded.'}}));
@@ -78,7 +79,7 @@ window.INKWAVE_DEFAULT_DATA = {"settings":{"announcement":"","heroKicker":"POSTE
   document.head.appendChild(s);
 })();
 </script>
-<script src="js/payment-config.js?v=110"></script>
+<script src="js/payment-config.js?v=110"></script><script src="js/wall-layouts-v3.js?v=4"></script><script src="js/admin-wall-setups-v1.js?v=2"></script>
 <script>
 const ADMIN_PASSWORD='InkWaves@2026'; // Used only by the legacy PHP order tools, never for Firebase login.
 let token='';
@@ -239,7 +240,7 @@ async function runArchivedCatalogRestore(){
   }
 }
 
-function renderAll(){renderOrders();renderContent();renderHero();renderCategories();renderNewProductForm();renderProducts();renderReviewsAdmin();renderCommerce()}
+function renderAll(){renderOrders();renderContent();renderHero();renderCategories();renderNewProductForm();renderProducts();renderReviewsAdmin();renderCommerce();if(window.renderWallSetupsAdmin)window.renderWallSetupsAdmin()}
 async function reconcileRazorpayOrders(showMessage=true){
   const fb=await waitFirebase();
   const base=String(window.INKWAVES_ADMIN_API_BASE||'').trim().replace(/\/$/,'');
@@ -273,11 +274,13 @@ async function loadOrders(){
   renderOrders();
 }
 function orderProductImage(item){
-  if(item?.customType==='polaroid'||item?.id==='custom-polaroid'||item?.customType==='poster'||item?.id==='custom')return 'assets/poster-custom.svg';
+  if(item?.customType==='polaroid'||item?.id==='custom-polaroid'||item?.customType==='poster'||item?.id==='custom'||isWallOrderItem(item))return 'assets/poster-custom.svg';
   const product=(data?.products||[]).find(p=>String(p.id)===String(item?.id));
   return product?.image||item?.image||'assets/image-fallback.svg';
 }
+function isWallOrderItem(i){return i?.customType==='wall'||String(i?.id||'').startsWith('custom-wall-')}
 function orderProductName(item){
+  if(isWallOrderItem(item)){const l=window.inkwaveWallLayout&&window.inkwaveWallLayout(item.id);return `Custom ${l?l.name:'Wall'}`}
   if(item?.customType==='polaroid'||item?.id==='custom-polaroid')return 'Customized Polaroids';
   if(item?.customType==='poster'||item?.id==='custom')return 'Your Custom Poster';
   const product=(data?.products||[]).find(p=>String(p.id)===String(item?.id));
@@ -289,7 +292,8 @@ function renderOrders(){
   const orderList=Array.isArray(orders)?orders:[],paid=orderList.filter(o=>o.paymentStatus==='paid'),pending=orderList.filter(o=>o.paymentStatus==='pending'&&!isCodOrder(o)),codOpen=orderList.filter(o=>isCodOrder(o)&&o.paymentStatus!=='paid'&&!['Cancelled','Returned (RTO)'].includes(o.fulfillmentStatus)),codDue=codOpen.reduce((s,o)=>s+Number(o.totals?.total||0),0),revenue=paid.reduce((s,o)=>s+Number(o.totals?.total||0),0);
   $('#orderStats').innerHTML=`<article><span>TOTAL ORDERS</span><strong>${orderList.length}</strong></article><article><span>PAID</span><strong>${paid.length}</strong></article><article><span>PENDING ONLINE</span><strong>${pending.length}</strong></article><article><span>COD TO COLLECT</span><strong>${codOpen.length} · ${money(codDue)}</strong></article><article><span>PAID VALUE</span><strong>${money(revenue)}</strong></article>`;
   $('#orderList').innerHTML=orderList.length?orderList.map(o=>{
-    const items=(o.items||[]).map(i=>`<li class="order-item-card"><img src="${esc(orderProductImage(i))}" alt="${esc(orderProductName(i))}"><div><strong>${esc(orderProductName(i))} × ${Number(i.quantity)||1}</strong><small>${esc(i.options?.size||'')} · ${esc(i.options?.finish||'')}</small>${Number(i.photoCount)>0?`<small>${Number(i.photoCount)} uploaded image${Number(i.photoCount)===1?'':'s'} attached</small>`:''}</div></li>`).join('');
+    const labels=orderItemLabels(o);
+    const items=(o.items||[]).map((i,n)=>`<li class="order-item-card"><img src="${esc(orderProductImage(i))}" alt="${esc(orderProductName(i))}"><div><strong>${esc(labels[n])} × ${Number(i.quantity)||1}</strong>${isPolaroidItem(i)?'':`<span class="order-size-badge">${esc(i.options?.size||'A4')}</span>`}<small>${esc(i.options?.size||'')} · ${esc(i.options?.finish||'')}</small>${Number(i.photoCount)>0?`<small>${Number(i.photoCount)} uploaded image${Number(i.photoCount)===1?'':'s'} attached</small>`:''}</div></li>`).join('');
     const notification=`Email: ${esc(o.notifications?.customerEmail||'pending')} · Admin: ${esc(o.notifications?.adminEmail||'pending')} · WhatsApp: ${esc(o.notifications?.whatsapp||'pending')}`;
     const attachmentButton=orderHasAttachments(o)?`<button class="order-attachment-btn" type="button" data-view-order-photos="${esc(o.id)}">VIEW / DOWNLOAD UPLOADED IMAGES</button>`:'';
     return`<article class="order-card"><div class="order-head"><div><span class="order-id">${esc(o.id)}</span><strong>${esc(o.customer?.name||'Customer')}</strong><small>${new Date(o.createdAt).toLocaleString('en-IN')}</small></div><div class="order-payment ${o.paymentStatus==='paid'?'paid':o.paymentStatus==='failed'?'failed':isCodOrder(o)?'cod':'pending'}">${isCodOrder(o)?(o.paymentStatus==='paid'?'COD · cash received':'COD · collect on delivery'):esc(o.paymentStatus||'pending')}</div></div><div class="order-grid"><div><label>Customer</label><p>${esc(o.customer?.email||'')}<br>+91 ${esc(o.customer?.phone||'')}<br>${esc(o.customer?.address||'')}, ${esc(o.customer?.city||'')}, ${esc(o.customer?.state||'')} - ${esc(o.customer?.pincode||'')}</p></div><div><label>Payment</label>${isCodOrder(o)?`<p><strong>${money(o.totals?.total)}</strong> cash on delivery<br><small>Products ${money(o.totals?.discountedMerchandise??o.totals?.merchandiseSubtotal)} · Delivery ${o.totals?.shipping?money(o.totals.shipping):'FREE'} · COD fee ${money(o.totals?.codFee)}</small><br><span class="cod-check" data-cod-check="${esc(o.id)}">Checking price…</span></p>`:`<p><strong>${money(o.totals?.total)}</strong><br>Razorpay: ${esc(o.razorpayPaymentId||'Awaiting payment')}<br>Order: ${esc(o.razorpayOrderId||'')}</p>`}</div><div class="order-items"><label>Items</label><ul class="order-item-list">${items}</ul>${attachmentButton}</div></div><div class="order-photo-view" id="order-photos-${esc(o.id)}" hidden></div><div class="order-actions"><select data-order-status="${esc(o.id)}">${['New','Confirmed','Processing','Packed','Shipped','Delivered','Returned (RTO)','Cancelled'].map(s=>`<option ${s===(o.fulfillmentStatus||'New')?'selected':''}>${s}</option>`).join('')}</select>${isCodOrder(o)?`<a class="mini-btn wa-btn" href="${esc(codWhatsAppLink(o))}" target="_blank" rel="noopener">CONFIRM ON WHATSAPP</a>${o.paymentStatus==='paid'?`<span class="mini-btn static-paid">Cash received</span>`:`<button class="mini-btn" type="button" data-cod-received="${esc(o.id)}">MARK CASH RECEIVED</button>`}`:(o.paymentStatus==='paid'?`<span class="mini-btn static-paid">Payment verified</span>`:'')}<span>${notification}</span></div></article>`
@@ -325,6 +329,46 @@ async function verifyCodPrices(list){
     }catch(err){el.className='cod-check bad';el.textContent=`⚠ Could not verify price: ${err.message}`}
   }
 }
+function isPolaroidItem(i){return i?.customType==='polaroid'||i?.id==='custom-polaroid'}
+function isCustomPosterItem(i){return i?.customType==='poster'||i?.id==='custom'}
+function orderItemLabels(o){let n=0;const items=o?.items||[],total=items.filter(isCustomPosterItem).length;return items.map(i=>isCustomPosterItem(i)?(total>1?`Custom poster ${++n}`:'Custom poster'):orderProductName(i))}
+function safeFilePart(v){return String(v||'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')}
+// Photos are saved with sequential ids (000, 001, …) in the same order as the order's items,
+// so each photo can be matched back to its item and its size.
+function groupOrderPhotos(order,photos){
+  const sorted=[...photos].sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
+  const items=order?.items||[],labels=orderItemLabels(order),groups=[];let k=0;
+  items.forEach((item,n)=>{const count=Number(item.photoCount)||0;if(!count)return;groups.push({item,label:labels[n],photos:sorted.slice(k,k+count)});k+=count});
+  if(!groups.length||k!==sorted.length)return null;
+  return groups;
+}
+function photoTile(p,href,file,title,note){return`<a href="${esc(href)}" download="${esc(file)}" target="_blank" rel="noreferrer"><img src="${esc(p.data)}" alt="${esc(title)}"><span>${esc(title)}</span><small>${esc(note)}</small></a>`}
+function renderWallGroup(orderId,g){
+  const l=window.inkwaveWallLayout&&window.inkwaveWallLayout(g.item.id);
+  const sheets=l?(l.sheets||l.spots.map((s,i)=>({...s,spot:i,piece:0,pieces:1}))):[];
+  const counts=l?Object.entries(l.counts).map(([k,v])=>`${v} × ${k}`).join(' · '):'';
+  const name=sh=>sh.pieces>1?`Spot ${sh.spot+1} · ${sh.size} piece ${sh.piece+1}/${sh.pieces}`:`Spot ${sh.spot+1} · ${sh.size}${sh.land?' landscape':''}`;
+  const mini=l?`<div class="wall-admin-preview" style="aspect-ratio:${l.aspect};background:#e9e4dc url('${esc(l.image)}') center/100% 100% no-repeat">${sheets.map((sh,i)=>`<span class="${sh.pieces>1?'piece':''}" style="left:${sh.x}%;top:${sh.y}%;width:${sh.w}%;height:${sh.h}%">${g.photos[i]?`<img src="${esc(g.photos[i].data)}" alt="">`:''}<b>${sh.pieces>1?`${sh.spot+1}.${sh.piece+1}`:sh.spot+1}</b></span>`).join('')}</div>`:'';
+  const splitNote=l&&sheets.some(sh=>sh.pieces>1)?'<p class="wall-admin-note">Split prints are already cut into separate A3 files. Print each piece at full A3 with no border so they join edge to edge; pieces run left→right, top→bottom.</p>':'';
+  const head=`<div class="order-photo-group-head"><span class="order-size-badge big">WALL</span><b>${esc(g.label)}</b><span>${esc(l?l.short:(g.item.options?.size||''))}${counts?` · print ${esc(counts)}`:''}${l?` · ${esc(l.feet)}`:''}</span></div>`;
+  const tiles=g.photos.map((p,i)=>{const sh=sheets[i];const size=sh?.size||'?';const file=sh?`${orderId}-wall-spot${String(sh.spot+1).padStart(2,'0')}-${size}${sh.pieces>1?`-piece${sh.piece+1}of${sh.pieces}`:''}${sh.land?'-landscape':''}.webp`:`${orderId}-wall-file${String(i+1).padStart(2,'0')}.webp`;return photoTile(p,p.data,file,sh?name(sh):`File ${i+1}`,'Click to open · file name includes spot + size')}).join('');
+  return`<section class="order-photo-group wall-order-group">${head}${mini}${splitNote}<div class="admin-order-photo-grid">${tiles}</div></section>`;
+}
+function renderGroupedPhotos(orderId,groups){
+  const total=groups.reduce((a,g)=>a+g.photos.length,0);
+  return`<strong>UPLOADED CUSTOMER FILES · ${total}</strong>`+groups.map(g=>{
+    if(isWallOrderItem(g.item))return renderWallGroup(orderId,g);
+    const pol=isPolaroidItem(g.item),size=g.item.options?.size||'A4',qty=Number(g.item.quantity)||1;
+    const head=pol?`<div class="order-photo-group-head"><b>${esc(g.label)}</b><span>${g.photos.length} photo${g.photos.length===1?'':'s'}</span></div>`
+      :`<div class="order-photo-group-head"><span class="order-size-badge big">${esc(size)}</span><b>${esc(g.label)}</b><span>Print ${qty} cop${qty===1?'y':'ies'} · ${esc(g.item.options?.finish||'Matte Laminated')}</span></div>`;
+    const tiles=g.photos.map((p,i)=>{
+      const file=pol?`${orderId}-polaroid-${String(i+1).padStart(2,'0')}.webp`:`${orderId}-${safeFilePart(g.label)}-${safeFilePart(size)}-x${qty}.webp`;
+      const title=pol?`Polaroid ${i+1}`:`${size} · ×${qty}`;
+      return photoTile(p,p.data,file,title,pol?'Click to open · download available':'Click to open · file name includes size');
+    }).join('');
+    return`<section class="order-photo-group">${head}<div class="admin-order-photo-grid">${tiles}</div></section>`;
+  }).join('');
+}
 async function showOrderAttachments(orderId,button){
   const panel=document.getElementById(`order-photos-${orderId}`);if(!panel)return;
   if(!panel.hidden){panel.hidden=true;button.textContent='VIEW / DOWNLOAD UPLOADED IMAGES';return}
@@ -332,6 +376,9 @@ async function showOrderAttachments(orderId,button){
   try{
     const fb=await waitFirebase(),photos=await fb.loadOrderPhotos(orderId);
     panel.hidden=false;
+    const order=(Array.isArray(orders)?orders:[]).find(x=>String(x.id)===String(orderId));
+    const groups=photos.length?groupOrderPhotos(order,photos):null;
+    if(groups){panel.innerHTML=renderGroupedPhotos(orderId,groups);button.textContent='HIDE UPLOADED IMAGES';return}
     panel.innerHTML=photos.length?`<strong>UPLOADED CUSTOMER FILES · ${photos.length}</strong><div class="admin-order-photo-grid">${photos.map((p,i)=>`<a href="${esc(p.data)}" download="${esc(orderId)}-${String(i+1).padStart(2,'0')}.webp" target="_blank" rel="noreferrer"><img src="${esc(p.data)}" alt="${esc(p.name||`Uploaded image ${i+1}`)}"><span>${esc(p.name||`Uploaded image ${i+1}`)}</span><small>Click to open · download available</small></a>`).join('')}</div>`:'<strong>NO UPLOADED FILES FOUND</strong><p>This older order may have been created before attachment saving was enabled.</p>';
     button.textContent='HIDE UPLOADED IMAGES';
   }catch(err){panel.hidden=false;panel.innerHTML=`<strong>COULD NOT LOAD UPLOADED FILES</strong><p>${esc(err.message||'Please refresh and try again.')}</p>`;button.textContent='TRY UPLOADED IMAGES AGAIN'}finally{button.disabled=false}

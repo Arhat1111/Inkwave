@@ -539,7 +539,7 @@ async function createCheckoutOrder(orderInput) {
 
       photos.forEach((data,index) => {
         const photoId = String(photoSeq++).padStart(3,'0');
-        const label = item.customType === 'poster' ? 'Custom poster artwork' : `Polaroid photo ${index+1}`;
+        const label = item.customType === 'poster' ? 'Custom poster artwork' : (item.customType === 'wall' ? `Wall spot ${index+1}` : `Polaroid photo ${index+1}`);
         photoJobs.push(() => setDoc(doc(db,'orders',id,'photos',photoId), clean({
           index,
           itemId: item.id || 'custom-polaroid',

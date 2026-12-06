@@ -8,7 +8,8 @@
 <meta content="#ffffff" name="theme-color"/>
 <title>InkWave — Posters for walls with personality</title>
 <link href="assets/inkwaves-icon.webp" rel="icon" type="image/webp"/>
-<link href="css/styles-v109.css?v=111" rel="stylesheet"/>
+<link href="css/styles-v109.css?v=111" rel="stylesheet"/><link href="css/wall-mock-v1.css?v=1" rel="stylesheet"/>
+<link href="css/wall-builder-v3.css?v=9" rel="stylesheet"/>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="dns-prefetch" href="//drive.google.com">
@@ -24,7 +25,7 @@
 </div>
 
 
-<a href="#custom-polaroid">POLAROIDS</a><a href="#custom">CUSTOM</a></nav>
+<a href="#wall-setups">WALL SETUPS</a><a href="#build-wall">BUILD A WALL</a><a href="#custom-polaroid">POLAROIDS</a><a href="#custom">CUSTOM</a></nav>
 </div>
 <a aria-label="InkWave home" class="brand brand-image navbar-wordmark" href="#top"><img alt="InkWave — Posters That Inspire" src="assets/inkwaves-wordmark.webp"/></a>
 <div class="header-actions">
@@ -41,7 +42,7 @@
 </div>
 </header>
 <nav aria-label="Poster categories" class="category-bar navbar-category-bar" id="categoryBar"></nav>
-<nav class="mobile-menu" id="mobileMenu"><a href="#categories">Shop by Category</a><a href="#offers">This Week's Wall Drop</a><a href="#custom-polaroid">Polaroids</a><a href="#shop">InkWave Studio Picks</a><a href="#custom">Start Customizing</a><a href="#reviews">Customer Reviews</a><a href="#about-preview">Why InkWave</a><a href="#story">About</a></nav>
+<nav class="mobile-menu" id="mobileMenu"><a href="#categories">Shop by Category</a><a href="#offers">This Week's Wall Drop</a><a href="#wall-setups">Ready-made Walls</a><a href="#build-wall">Build Your Wall</a><a href="#custom-polaroid">Polaroids</a><a href="#shop">InkWave Studio Picks</a><a href="#custom">Start Customizing</a><a href="#reviews">Customer Reviews</a><a href="#about-preview">Why InkWave</a><a href="#story">About</a></nav>
 <main id="top">
 <section class="hero">
 <div class="hero-copy">
@@ -59,7 +60,108 @@
 <div class="slider-price">FROM <strong>₹19</strong></div>
 <div class="slider-caption">AUTOMATIC POSTER WALL ↓</div>
 </div>
-</section><section class="benefit-strip"><span>PRINTED IN INDIA</span><span>✦</span><span>300 GSM QUALITY</span><span>✦</span><span>MATTE LAMINATED PAPER</span><span>✦</span><span>UPI · CARDS · CASH ON DELIVERY</span></section><section class="poster-categories section-pad" id="categories">
+</section><section class="benefit-strip"><span>PRINTED IN INDIA</span><span>✦</span><span>300 GSM QUALITY</span><span>✦</span><span>MATTE LAMINATED PAPER</span><span>✦</span><span>UPI · CARDS · CASH ON DELIVERY</span></section><section class="wall-setups-section section-pad" id="wall-setups" hidden>
+<div class="wall-setups-head">
+<p class="overline">READY-MADE WALL SETUPS</p>
+<h2>WALLS WE'VE ALREADY DESIGNED.</h2>
+<p>Our best posters in our favourite layouts. Get one exactly as it is, or swap any poster for your own photo before adding it to your bag.</p>
+</div>
+<div class="wall-setup-slider">
+<div class="wall-setup-nav"><span id="wallSetupCount"></span><button type="button" class="wall-setup-arrow" data-setup-scroll="-1" aria-label="Previous walls">‹</button><button type="button" class="wall-setup-arrow" data-setup-scroll="1" aria-label="More walls">›</button></div>
+<div class="wall-setup-grid" id="wallSetupGrid"></div>
+<div class="wall-setup-progress"><i id="wallSetupProgress"></i></div>
+</div>
+</section><section class="wall-builder-section section-pad" id="build-wall">
+<div class="wall-builder-copy">
+<p class="overline">BUILD YOUR WALL</p>
+<h2>YOUR PHOTOS. ONE WALL. ONE PRICE.</h2>
+<p class="wall-builder-description">Pick a layout, fill every spot with your own photos or Pinterest finds, and we print the whole set on 300 GSM matte laminated paper. Big centre prints are split across A3 sheets that join on your wall. Free delivery on the Large wall and up.</p>
+<p class="wall-layout-hint">7 LAYOUTS · SWIPE FOR MORE →</p>
+<div class="wall-layout-picker" id="wallLayoutPicker" aria-label="Choose a wall layout"></div>
+<div class="wall-pinterest-tip">
+<strong>📌 USING PINTEREST?</strong>
+<span>Tap any spot and paste the pin link, and we grab the image for you. Or save the image from the Pinterest app (⋯ → Download image) and upload it like any photo.</span>
+</div>
+<p class="wall-rights-note">Tap a filled spot to see its exact print crop. Struck prices are what the same posters cost one by one. Only upload images you're happy for us to print.</p>
+</div>
+<div class="wall-builder-panel">
+<div class="wall-builder-head"><span id="wallLayoutName">WALL</span><strong id="wallFillCount">0 / 0</strong></div>
+<div class="wall-progress"><i id="wallProgressBar"></i></div>
+<div class="wall-spec" id="wallSpec"></div>
+<div class="wall-setup-banner" id="wallSetupBanner" hidden></div>
+<div class="wall-ideas" id="wallIdeas" hidden></div>
+<div class="wall-stage">
+<div class="wall-canvas" id="wallCanvas" aria-label="Wall preview. Tap a spot to add a photo."></div>
+<div class="wall-size-tag" id="wallSizeTag"></div>
+</div>
+<div class="wall-actions">
+<label class="wall-bulk-upload" for="wallBulkUpload"><input accept="image/png,image/jpeg,image/webp" id="wallBulkUpload" multiple="" type="file"/><span>UPLOAD PHOTOS</span><small>Fills empty spots in order · or tap a spot</small></label>
+<button class="wall-clear" hidden="" id="wallClear" type="button">CLEAR WALL</button>
+</div>
+<div class="wall-builder-total">
+<div><small>WALL PRICE</small><strong id="wallPrice">₹0</strong><s id="wallWas"></s><span id="wallHint"></span></div>
+<button class="button button-dark" disabled="" id="addWallToBag" type="button">ADD WALL TO BAG →</button>
+</div>
+</div>
+<div class="wall-page" id="wallPage" hidden role="dialog" aria-modal="true" aria-labelledby="wallPageTitle">
+<div class="wall-page-bar">
+<button type="button" class="wall-page-back" data-wall-page-close aria-label="Back to the homepage">← BACK</button>
+<img class="wall-page-logo" src="assets/inkwaves-wordmark.webp" alt="InkWave">
+<button type="button" class="wall-page-bag" data-wall-page-bag aria-label="Open your bag">BAG <span id="wallPageBagCount">0</span></button>
+</div>
+<div class="wall-page-scroll" id="wallPageScroll">
+<nav class="wall-page-crumb" aria-label="Breadcrumb"><button type="button" data-wall-page-close>Home</button><span>/</span><span>Ready-made walls</span><span>/</span><span id="wallPageCrumb"></span></nav>
+<section class="wall-page-top">
+<div class="wall-page-head">
+<p class="overline" id="wallPageLayout"></p>
+<h1 id="wallPageTitle"></h1>
+<p class="wall-page-tagline" id="wallPageTagline"></p>
+<div class="wall-page-price"><strong id="wallPagePrice"></strong><s id="wallPageWas"></s><span id="wallPageSave"></span></div>
+<p class="wall-page-ship" id="wallPageShip"></p>
+</div>
+<div class="wall-page-editor" id="wallPageEditor"></div>
+<div class="wall-page-details">
+<ul class="wall-page-facts" id="wallPageFacts"></ul>
+<p class="wall-page-desc" id="wallPageDesc"></p>
+<div class="wall-page-acc">
+<details open><summary>WHAT'S IN THE BOX <span>+</span></summary><div id="wallPageBox"></div></details>
+<details><summary>HOW CUSTOMISING WORKS <span>+</span></summary><ol><li>Tap any poster on the wall above.</li><li>Upload your own photo, paste a Pinterest link, or swap it for another InkWave poster.</li><li>Tap a filled spot again to see the exact print crop. The price stays the same.</li></ol></details>
+<details><summary>PRINT QUALITY <span>+</span></summary><p>Every poster is printed on 300 GSM paper with a matte laminated finish: thick, glare-free and easy to wipe clean.</p></details>
+<details><summary>SIZE &amp; HANGING <span>+</span></summary><p id="wallPageHang"></p></details>
+<details><summary>DELIVERY &amp; PAYMENT <span>+</span></summary><p>Pay securely online with Razorpay, or choose cash on delivery (₹25 COD fee). Delivery is free when your bag reaches ₹300; below that it is ₹69. See our <a href="policies.html#shipping">shipping</a> and <a href="policies.html#returns">returns</a> policies.</p></details>
+</div>
+</div>
+</section>
+<section class="wall-page-section">
+<div class="wall-page-section-head"><div><p class="overline">SHOP THE LOOK</p><h2>POSTERS IN THIS WALL</h2></div><span id="wallPagePostersCount"></span></div>
+<div class="wall-page-posters" id="wallPagePosters"></div>
+</section>
+<section class="wall-page-section wall-page-similar" id="wallPageSimilarWrap">
+<div class="wall-page-section-head"><div><p class="overline">KEEP BROWSING</p><h2>SIMILAR WALLS</h2></div></div>
+<div class="wall-setup-grid few" id="wallPageSimilar"></div>
+</section>
+<div class="wall-page-sticky"><div><small>READY-MADE WALL</small><strong id="wallPageStickyPrice"></strong></div><button type="button" class="button button-dark" data-wall-page-customise>VIEW &amp; ADD TO BAG ↑</button></div>
+</div>
+</div>
+<div class="wall-sheet" hidden="" id="wallSheet" role="dialog" aria-modal="true" aria-labelledby="wallSheetTitle">
+<div class="wall-sheet-backdrop" data-wall-sheet-close=""></div>
+<div class="wall-sheet-card">
+<div class="wall-sheet-head"><strong id="wallSheetTitle">Spot</strong><button aria-label="Close" data-wall-sheet-close="" type="button">×</button></div>
+<p class="wall-sheet-note" id="wallSheetNote"></p>
+<div class="wall-sheet-preview" id="wallSheetPreview" hidden></div>
+<label class="wall-sheet-upload" for="wallSpotUpload"><input accept="image/png,image/jpeg,image/webp" id="wallSpotUpload" type="file"/>📷 UPLOAD A PHOTO</label>
+<div class="wall-sheet-or"><span>OR</span></div>
+<form class="wall-pin-form" id="wallPinForm">
+<label for="wallPinInput">Paste a Pinterest link</label>
+<input autocomplete="off" id="wallPinInput" inputmode="url" placeholder="https://pin.it/… or pinterest.com/pin/…" type="url"/>
+<button class="button button-dark" id="wallPinButton" type="submit">ADD FROM PINTEREST</button>
+<p class="wall-pin-error" id="wallPinError" role="alert"></p>
+</form>
+<button class="wall-sheet-swap" id="wallSheetSwap" type="button" hidden>SWAP FOR ANOTHER INKWAVE POSTER</button>
+<button class="wall-sheet-remove" hidden="" id="wallSheetRemove" type="button">Remove this photo</button>
+</div>
+</div>
+</section><section class="poster-categories section-pad" id="categories">
 <div class="title-row"><div><p class="overline">FIND YOUR WALL'S MOOD</p><h2 id="categoriesTitle">SHOP BY CATEGORY</h2></div><p class="section-description">Pick a category, then choose A6, A5, A4 or A3 on any product.</p></div>
 <div aria-label="Shop poster categories carousel" class="category-carousel">
 <button aria-label="Previous categories" class="category-carousel-arrow category-carousel-prev" id="categoryPrev" type="button">←</button>
@@ -146,13 +248,13 @@
   if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const s=document.createElement('script');
   s.type='module';
-  s.src='js/firebase-store-v104.js?v=111';
+  s.src='js/firebase-store-v104.js?v=112';
   s.onerror=function(){
     window.INKWAVES_FIREBASE_LOAD_ERROR=new Error('Firebase module could not be loaded.');
     window.dispatchEvent(new CustomEvent('inkwaves-firebase-error',{detail:{message:'Firebase module could not be loaded.'}}));
   };
   document.head.appendChild(s);
 })();
-</script><script src="js/payment-config.js?v=111"></script><script src="js/app-v111.js?v=111"></script>
+</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=4"></script><script src="js/app-v114.js?v=114"></script><script src="js/wall-builder-v3.js?v=9"></script>
 </body>
 </html>
