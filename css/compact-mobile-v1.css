@@ -23,13 +23,16 @@
   .wall-setup-price b{font-size:15px!important}
 
   /* ---------- build your wall ---------- */
+  /* the editor opens on its own page when a layout is tapped, so the homepage shows only the layouts */
+  #build-wall > .wall-builder-panel{display:none!important}
+  #build-wall .wall-builder-copy .wall-rights-note{display:none!important}
+  #build-wall .wall-layout-card{flex:0 0 calc((100% - 20px) / 2.3)!important}
+  #build-wall .wall-layout-art{height:96px!important}
   #build-wall .wall-builder-copy h2{font-size:clamp(25px,7.6vw,31px)!important}
   #build-wall .wall-builder-description{font-size:13px!important;line-height:1.4!important;margin:4px 0 10px!important}
   #build-wall .wall-builder-description .wb-more{display:none}
   #build-wall .wall-layout-hint{margin:0 0 6px!important;font-size:9px!important}
   #build-wall .wall-layout-picker{padding:2px 8px 8px 2px!important;gap:8px!important}
-  #build-wall .wall-layout-card{flex:0 0 116px!important}
-  #build-wall .wall-layout-art{height:70px!important}
   #build-wall .wall-layout-info{padding:6px 8px 7px!important;gap:1px!important}
   #build-wall .wall-layout-info strong{font-size:12px!important;line-height:1.15!important}
   #build-wall .wall-layout-info small{font-size:8px!important}

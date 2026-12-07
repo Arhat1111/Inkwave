@@ -457,7 +457,7 @@
 
 
   // ---------- Ready-made wall product page (full-screen view, URL #wall/<id>) ----------
-  const pageState = { open: false, id: null, snapshot: null, home: null, pushed: false };
+  const pageState = { open: false, id: null, snapshot: null, home: null, pushed: false, mode: null };
   const sizeName = { A3: 'A3 (29.7 × 42 cm)', A4: 'A4 (21 × 29.7 cm)', A5: 'A5 (14.8 × 21 cm)' };
   function wallFacts(x) {
     const l = x.l, splits = l.spots.filter(s => s.split);
@@ -491,6 +491,10 @@
   function renderWallPage(x) {
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
+    q('#wallPageCrumbMid').textContent = 'Ready-made walls';
+    q('#wallPageStickyLabel').textContent = 'READY-MADE WALL';
+    q('#wallPageSimilarKicker').textContent = 'KEEP BROWSING';
+    q('#wallPageSimilarTitle').textContent = 'SIMILAR WALLS';
     q('#wallPageCrumb').textContent = x.name || l.name;
     q('#wallPageLayout').textContent = `READY-MADE · ${l.name.toUpperCase()}`;
     q('#wallPageTitle').textContent = x.name || l.name;
@@ -520,14 +524,10 @@
     q('#wallPageSimilar').innerHTML = sim.map(k => setupCardHTML(k, img)).join('');
     const bag = q('#wallPageBagCount'); if (bag) bag.textContent = (state.cart || []).reduce((n, i) => n + (Number(i.quantity) || 1), 0);
   }
-  function openWallPage(id) {
-    const x = setupList().find(k => String(k.id) === String(id));
-    if (!x) return false;
+  function showPage(mode) {
     const pg = q('#wallPage'), panel = q('.wall-builder-panel');
     if (!pg || !panel) return false;
     if (!pageState.open) {
-      // Keep the customer's own builder work and restore it when they leave.
-      pageState.snapshot = { layoutId: wall.layoutId, spots: wall.spots.slice(), theme: wall.theme, setup: wall.setup };
       pageState.home = { parent: panel.parentNode, next: panel.nextSibling };
       q('#wallPageEditor').appendChild(panel);
       panel.classList.add('in-page');
@@ -535,10 +535,45 @@
       document.documentElement.classList.add('wall-page-open');
       pageState.open = true;
     }
+    pageState.mode = mode;
+    pg.dataset.mode = mode;
+    return true;
+  }
+  function snapshotBuilder() {
+    pageState.snapshot = { layoutId: wall.layoutId, spots: wall.spots.slice(), theme: wall.theme, setup: wall.setup };
+  }
+  function restoreSnapshot() {
+    const snap = pageState.snapshot;
+    pageState.snapshot = null;
+    if (!snap) return;
+    wall.run++; wall.busy.clear();
+    wall.layoutId = snap.layoutId; wall.spots = snap.spots; wall.theme = snap.theme; wall.setup = snap.setup;
+    renderPicker(); renderIdeas(); render(); resumeCatalog();
+  }
+  // Ready-made wall page (#wall/<id>): the customer's own build is kept aside and restored on leaving.
+  function openWallPage(id) {
+    const x = setupList().find(k => String(k.id) === String(id));
+    if (!x) return false;
+    if (!pageState.open || pageState.mode === 'layout') snapshotBuilder();
+    if (!showPage('setup')) return false;
     pageState.id = x.id;
     renderWallPage(x);
     applySetup(x.id, { stay: true });
+    playEta();
     q('#wallPageScroll').scrollTop = 0;
+    return true;
+  }
+  // Layout page (#layout/<id>): opens the customer's own build in that layout.
+  function openLayoutPage(id) {
+    const l = layouts.find(k => k.id === id);
+    if (!l) return false;
+    if (pageState.open && pageState.mode === 'setup') restoreSnapshot();
+    if (!showPage('layout')) return false;
+    const same = pageState.id === l.id;
+    pageState.id = l.id;
+    switchLayout(l.id);
+    renderLayoutPage(l);
+    if (!same) { playEta(); q('#wallPageScroll').scrollTop = 0; }
     return true;
   }
   function closeWallPage({ keepBuilder = false } = {}) {
@@ -547,13 +582,8 @@
     if (panel && pageState.home) { pageState.home.parent.insertBefore(panel, pageState.home.next); panel.classList.remove('in-page'); }
     pg.hidden = true;
     document.documentElement.classList.remove('wall-page-open');
-    pageState.open = false; pageState.id = null;
-    if (!keepBuilder && pageState.snapshot) {
-      const snap = pageState.snapshot;
-      wall.run++; wall.busy.clear();
-      wall.layoutId = snap.layoutId; wall.spots = snap.spots; wall.theme = snap.theme; wall.setup = snap.setup;
-      renderPicker(); renderIdeas(); render(); resumeCatalog();
-    }
+    pageState.open = false; pageState.id = null; pageState.mode = null;
+    if (!keepBuilder) restoreSnapshot();
     pageState.snapshot = null;
   }
   function resumeCatalog() {
@@ -561,18 +591,93 @@
     (async () => { for (let i = 0; i < wall.spots.length; i++) { if (wall.run !== run) return; const e = wall.spots[i]; if (e && e.catalog && e.state === 'loading') await prepareCatalogSpot(i, e, run); } })();
   }
   function routeWall() {
-    const m = location.hash.match(/^#wall\/(.+)$/);
+    const m = location.hash.match(/^#wall\/(.+)$/), k = location.hash.match(/^#layout\/(.+)$/);
     if (m) { if (!openWallPage(decodeURIComponent(m[1]))) pageState.waiting = decodeURIComponent(m[1]); }
+    else if (k) { if (!openLayoutPage(decodeURIComponent(k[1])) && pageState.open) closeWallPage(); }
     else if (pageState.open) closeWallPage();
   }
   function goToWall(id) {
     if (location.hash === `#wall/${encodeURIComponent(id)}`) return openWallPage(id);
+    if (pageState.open) { history.replaceState(null, '', `#wall/${encodeURIComponent(id)}`); return openWallPage(id); }
     pageState.pushed = true;
     location.hash = `wall/${encodeURIComponent(id)}`;
+  }
+  function goToLayout(id) {
+    const h = `#layout/${encodeURIComponent(id)}`;
+    if (location.hash === h) return openLayoutPage(id);
+    if (pageState.open) { history.replaceState(null, '', h); return openLayoutPage(id); }
+    pageState.pushed = true;
+    location.hash = h.slice(1);
   }
   function leaveWallPage() {
     if (pageState.pushed && history.length > 1) { pageState.pushed = false; history.back(); }
     else { history.replaceState(null, '', location.pathname + location.search); closeWallPage(); }
+  }
+  function switchLayout(id) {
+    if (!layouts.some(l => l.id === id) || id === wall.layoutId) return;
+    const prev = layout();
+    wall.layoutId = id;
+    wall.busy.clear();
+    wall.run++; wall.setup = null;
+    resizeSpots(prev); renderPicker(); renderIdeas(); render();
+  }
+
+  // ---------- estimated delivery (always today + N days, N = settings.deliveryDays or 5) ----------
+  function etaDate() {
+    const days = (typeof siteData !== 'undefined' && Number(siteData?.settings?.deliveryDays)) || 5;
+    const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + days);
+    return d;
+  }
+  function playEta() {
+    const box = q('#wallPageEta'); if (!box) return;
+    const d = etaDate();
+    const long = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    box.querySelectorAll('[data-eta-date]').forEach(e => { e.textContent = long; });
+    box.querySelectorAll('[data-eta-date-short]').forEach(e => { e.textContent = long; });
+    box.querySelectorAll('[data-eta-today]').forEach(e => { e.textContent = `Today, ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`; });
+    box.classList.remove('play'); void box.offsetWidth; box.classList.add('play');
+  }
+
+  // ---------- layout page content ----------
+  function describeLayout(l) {
+    const split = l.spots.find(s => s.split);
+    return `${l.name} is a ${l.posters}-poster wall${split ? `, built around one big centre print that spans ${split.cols * split.rows} A3 sheets` : ''}, about ${l.feet} once it's up. Fill every spot with any InkWave poster, your own photos or Pinterest finds, see the finished wall before you order, and we print the whole set on 300 GSM matte laminated paper. One price for the whole wall: ${formatINR(l.separate - l.price)} less than buying the same posters one by one.`;
+  }
+  function renderLayoutPage(l) {
+    const x = { l }, free = l.price >= freeAt();
+    const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
+    q('#wallPageCrumbMid').textContent = 'Build your wall';
+    q('#wallPageCrumb').textContent = l.name;
+    q('#wallPageLayout').textContent = `BUILD YOUR WALL · ${l.posters} POSTERS`;
+    q('#wallPageTitle').textContent = l.name;
+    q('#wallPageTagline').textContent = `${l.short} · about ${l.feet}`;
+    q('#wallPageTagline').hidden = false;
+    q('#wallPagePrice').textContent = formatINR(l.price);
+    q('#wallPageWas').textContent = formatINR(l.separate);
+    q('#wallPageSave').textContent = `SAVE ${formatINR(l.separate - l.price)}`;
+    q('#wallPageStickyPrice').textContent = formatINR(l.price);
+    q('#wallPageStickyLabel').textContent = l.name.toUpperCase();
+    q('#wallPageShip').innerHTML = free ? '<b>FREE DELIVERY</b> · cash on delivery available' : `₹69 delivery, <b>free once your bag reaches ${formatINR(freeAt())}</b> · cash on delivery available`;
+    q('#wallPageDesc').textContent = describeLayout(l);
+    q('#wallPageFacts').innerHTML = [
+      `<li><b>${l.posters} posters</b><span>${wallFacts(x).map(escapeHTML).join(' · ')}</span></li>`,
+      `<li><b>About ${escapeHTML(l.feet)}</b><span>on your wall, with small gaps like the photo</span></li>`,
+      `<li><b>300 GSM matte laminated</b><span>thick, glare-free prints, printed in India</span></li>`,
+      `<li><b>Your choice in every spot</b><span>InkWave posters, your own photos or Pinterest finds, same price</span></li>`
+    ].join('');
+    q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul>${l.spots.some(s => s.split) ? '<p>Big centre prints arrive as numbered A3 pieces. Lay them out in order and they join edge to edge into one picture.</p>' : ''}`;
+    q('#wallPageHang').textContent = `The finished wall covers about ${l.feet}. Start with the ${l.spots.some(s => s.split) ? 'centre print' : 'biggest print'} at eye level, then place the rest around it, leaving 2–3 cm gaps as shown. Double-sided tape or glue dots work well on painted walls.`;
+    q('#wallPageSizeNow').textContent = `· ${l.name.toUpperCase()}`;
+    q('#wallPageSizesRow').innerHTML = layouts.map(k => `<button type="button" class="wp-size${k.id === l.id ? ' on' : ''}" data-layout-go="${k.id}" aria-pressed="${k.id === l.id}"><img src="${k.card}" alt="" loading="lazy" decoding="async"><span><b>${escapeHTML(k.name)}</b><small>${k.posters} posters</small><em>${formatINR(k.price)}</em></span></button>`).join('');
+    const row = q('#wallPageSizesRow'), on = row && row.querySelector('.wp-size.on'); if (on) requestAnimationFrame(() => { row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); });
+    q('#wallPagePosters').closest('.wall-page-section').hidden = true;
+    // Ready-made walls built on this size first, then the rest.
+    const sim = setupList().sort((a, b) => (b.l.id === l.id) - (a.l.id === l.id)).slice(0, 10);
+    q('#wallPageSimilarKicker').textContent = 'SKIP THE PICKING';
+    q('#wallPageSimilarTitle').textContent = 'READY-MADE WALLS';
+    q('#wallPageSimilarWrap').hidden = !sim.length;
+    q('#wallPageSimilar').innerHTML = sim.map(k => setupCardHTML(k, img)).join('');
+    const bag = q('#wallPageBagCount'); if (bag) bag.textContent = (state.cart || []).reduce((n, i) => n + (Number(i.quantity) || 1), 0);
   }
 
   function applySetup(id, opts = {}) {
@@ -729,12 +834,7 @@
   function bind() {
     q('#wallLayoutPicker').addEventListener('click', e => {
       const b = e.target.closest('[data-wall-layout]');
-      if (!b || b.dataset.wallLayout === wall.layoutId) return;
-      const prev = layout();
-      wall.layoutId = b.dataset.wallLayout;
-      wall.busy.clear();
-      wall.run++; wall.setup = null;
-      resizeSpots(prev); renderPicker(); renderIdeas(); render();
+      if (b) goToLayout(b.dataset.wallLayout);
     });
     q('#wallCanvas').addEventListener('click', e => {
       const b = e.target.closest('[data-wall-spot]');
@@ -757,6 +857,7 @@
     });
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-wall-setup]'); if (b) return goToWall(b.dataset.wallSetup);
+      const lg = e.target.closest('[data-layout-go]'); if (lg) return goToLayout(lg.dataset.layoutGo);
       if (e.target.closest('[data-wall-page-close]')) return leaveWallPage();
       if (e.target.closest('[data-wall-page-bag]')) { if (typeof openCart === 'function') openCart(); return; }
       if (e.target.closest('[data-wall-page-customise]')) { if (ready() && !wall.busy.size) addToBag(); else q('#wallPageEditor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }

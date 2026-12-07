@@ -15,7 +15,8 @@
 <link href="css/refresh-v1.css?v=1" rel="stylesheet"/>
 <link rel="stylesheet" href="css/bottom-nav-v1.css?v=1"/>
 <link href="css/wall-builder-v3.css?v=10" rel="stylesheet"/>
-<link rel="stylesheet" href="css/compact-mobile-v1.css?v=1"/>
+<link rel="stylesheet" href="css/wall-layout-page-v1.css?v=1"/>
+<link rel="stylesheet" href="css/compact-mobile-v1.css?v=3"/>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="dns-prefetch" href="//drive.google.com">
@@ -102,7 +103,7 @@
 <p class="overline">BUILD YOUR WALL</p>
 <h2>DON’T JUST SHOP POSTERS. BUILD YOUR WALL.</h2>
 <p class="wall-builder-description"><strong>Pick a layout. Choose your posters. Preview your wall.</strong> <span class="wb-more">Use our posters, your own photos or Pinterest finds, and we print the whole set on 300 GSM matte laminated paper. Big centre prints are split across A3 sheets that join on your wall. Free delivery on The Statement and up.</span></p>
-<p class="wall-layout-hint">7 LAYOUTS · SWIPE FOR MORE →</p>
+<p class="wall-layout-hint">TAP A LAYOUT TO START · 7 LAYOUTS · SWIPE FOR MORE →</p>
 <div class="wall-layout-picker" id="wallLayoutPicker" aria-label="Choose a wall layout"></div>
 <div class="wall-pinterest-tip">
 <strong>📌 USING PINTEREST?</strong>
@@ -136,25 +137,40 @@
 <button type="button" class="wall-page-bag" data-wall-page-bag aria-label="Open your bag">BAG <span id="wallPageBagCount">0</span></button>
 </div>
 <div class="wall-page-scroll" id="wallPageScroll">
-<nav class="wall-page-crumb" aria-label="Breadcrumb"><button type="button" data-wall-page-close>Home</button><span>/</span><span>Ready-made walls</span><span>/</span><span id="wallPageCrumb"></span></nav>
+<nav class="wall-page-crumb" aria-label="Breadcrumb"><button type="button" data-wall-page-close>Home</button><span>/</span><span id="wallPageCrumbMid">Ready-made walls</span><span>/</span><span id="wallPageCrumb"></span></nav>
 <section class="wall-page-top">
 <div class="wall-page-head">
 <p class="overline" id="wallPageLayout"></p>
 <h1 id="wallPageTitle"></h1>
+<p class="wall-page-rating stars hero-rating" data-rating="" hidden=""><span class="rate-stars" data-rating-stars="" aria-hidden="true">★★★★★</span><span class="rate-text" data-rating-text=""></span></p>
 <p class="wall-page-tagline" id="wallPageTagline"></p>
 <div class="wall-page-price"><strong id="wallPagePrice"></strong><s id="wallPageWas"></s><span id="wallPageSave"></span></div>
 <p class="wall-page-ship" id="wallPageShip"></p>
+<div class="eta" id="wallPageEta" aria-live="polite">
+<div class="eta-head"><span class="eta-kicker">ESTIMATED DELIVERY</span><strong class="eta-date"><span class="eta-get">Get it by</span> <span class="eta-roll"><span data-eta-date="">—</span></span></strong></div>
+<div class="eta-road" aria-hidden="true"><i class="eta-fill"></i><span class="eta-dot eta-d0"></span><span class="eta-dot eta-d1"></span><span class="eta-dot eta-d2"></span><span class="eta-truck"><svg viewBox="0 0 40 24"><path d="M2 4h22v14H2z" fill="#0c0c0c"/><path d="M24 9h8l5 5v4H24z" fill="#0c0c0c"/><path d="M27 10.5h4.4l3 3H27z" fill="#e2ed52"/><circle cx="9" cy="19" r="3.4" fill="#fff" stroke="#0c0c0c" stroke-width="2"/><circle cx="30" cy="19" r="3.4" fill="#fff" stroke="#0c0c0c" stroke-width="2"/><path d="M6 9h12" stroke="#e2ed52" stroke-width="2"/></svg></span><span class="eta-pin">📍</span></div>
+<div class="eta-steps"><span><b>Ordered</b><small data-eta-today="">Today</small></span><span><b>Printed &amp; packed</b><small>300 GSM, matte laminated</small></span><span><b>At your door</b><small data-eta-date-short="">—</small></span></div>
+</div>
+<div class="wp-sizes" id="wallPageSizes"><p class="wp-sizes-label">WALL SIZE <span id="wallPageSizeNow"></span></p><div class="wp-sizes-row" id="wallPageSizesRow"></div></div>
 </div>
 <div class="wall-page-editor" id="wallPageEditor"></div>
 <div class="wall-page-details">
-<ul class="wall-page-facts" id="wallPageFacts"></ul>
+<h3 class="wall-page-desc-title">PRODUCT DESCRIPTION</h3>
 <p class="wall-page-desc" id="wallPageDesc"></p>
+<ul class="wall-page-facts" id="wallPageFacts"></ul>
 <div class="wall-page-acc">
 <details open><summary>WHAT'S IN THE BOX <span>+</span></summary><div id="wallPageBox"></div></details>
-<details><summary>HOW CUSTOMISING WORKS <span>+</span></summary><ol><li>Tap any poster on the wall above.</li><li>Upload your own photo, paste a Pinterest link, or swap it for another InkWave poster.</li><li>Tap a filled spot again to see the exact print crop. The price stays the same.</li></ol></details>
+<details><summary>HOW CUSTOMISING WORKS <span>+</span></summary><ol><li>Tap any spot on the wall above.</li><li>Upload your own photo, paste a Pinterest link, or swap it for another InkWave poster.</li><li>Tap a filled spot again to see the exact print crop. The price stays the same.</li></ol></details>
 <details><summary>PRINT QUALITY <span>+</span></summary><p>Every poster is printed on 300 GSM paper with a matte laminated finish: thick, glare-free and easy to wipe clean.</p></details>
 <details><summary>SIZE &amp; HANGING <span>+</span></summary><p id="wallPageHang"></p></details>
 <details><summary>DELIVERY &amp; PAYMENT <span>+</span></summary><p>Pay securely online with Razorpay, or choose cash on delivery (₹25 COD fee). Delivery is free when your bag reaches ₹300; below that it is ₹69. See our <a href="policies.html#shipping">shipping</a> and <a href="policies.html#returns">returns</a> policies.</p></details>
+<details><summary>COMMON QUESTIONS <span>+</span></summary><div class="wall-page-faq">
+<p><b>Can I use my own photos?</b>Yes. Tap any spot, then upload a photo from your phone or paste a Pinterest link. Mix your photos with InkWave posters however you like. The price stays the same.</p>
+<p><b>How do the big centre prints work?</b>A big centre print is printed across several A3 sheets. They arrive numbered, so you lay them out in order and they join edge to edge into one picture.</p>
+<p><b>Are these stickers?</b>No. They are paper posters on 300 GSM matte laminated stock, not self-adhesive. Double-sided tape or glue dots work well on painted walls.</p>
+<p><b>Can I cancel or change my order?</b>You can cancel free of charge any time before your order is printed. If anything arrives damaged or misprinted, tell us within 48 hours with photos and we'll replace or refund it.</p>
+<p><b>Only upload what you're allowed to print.</b>Please use photos you took yourself or images you're happy for us to print.</p>
+</div></details>
 </div>
 </div>
 </section>
@@ -163,10 +179,10 @@
 <div class="wall-page-posters" id="wallPagePosters"></div>
 </section>
 <section class="wall-page-section wall-page-similar" id="wallPageSimilarWrap">
-<div class="wall-page-section-head"><div><p class="overline">KEEP BROWSING</p><h2>SIMILAR WALLS</h2></div></div>
+<div class="wall-page-section-head"><div><p class="overline" id="wallPageSimilarKicker">KEEP BROWSING</p><h2 id="wallPageSimilarTitle">SIMILAR WALLS</h2></div></div>
 <div class="wall-setup-grid few" id="wallPageSimilar"></div>
 </section>
-<div class="wall-page-sticky"><div><small>READY-MADE WALL</small><strong id="wallPageStickyPrice"></strong></div><button type="button" class="button button-dark" data-wall-page-customise>VIEW &amp; ADD TO BAG ↑</button></div>
+<div class="wall-page-sticky"><div><small id="wallPageStickyLabel">READY-MADE WALL</small><strong id="wallPageStickyPrice"></strong></div><button type="button" class="button button-dark" data-wall-page-customise>VIEW &amp; ADD TO BAG ↑</button></div>
 </div>
 </div>
 <div class="wall-sheet" hidden="" id="wallSheet" role="dialog" aria-modal="true" aria-labelledby="wallSheetTitle">
@@ -282,7 +298,7 @@
   };
   document.head.appendChild(s);
 })();
-</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=5"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/app-v114.js?v=118"></script><script src="js/wall-builder-v3.js?v=13"></script>
+</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=5"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/app-v114.js?v=118"></script><script src="js/wall-builder-v3.js?v=14"></script>
 <script src="js/bottom-nav-v1.js?v=1" defer></script>
 </body>
 </html>

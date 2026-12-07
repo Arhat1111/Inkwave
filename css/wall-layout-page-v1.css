@@ -1,0 +1,66 @@
+/* InkWave · layout product page (#layout/<id>) and the delivery-date animation.
+   Shares the full-screen wall page with ready-made walls (#wall/<id>). */
+.wall-page[data-mode="setup"] .wp-sizes{display:none}
+.wall-page-top>*{min-width:0}
+.wp-sizes,.eta{max-width:100%}
+.wall-page-rating:not([hidden]){display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:14px;letter-spacing:2px}
+.wall-page-desc-title{margin:6px 0 6px;font:800 11px/1 var(--sans,'Inter',Arial,sans-serif);letter-spacing:.12em;color:#0c0c0c}
+.wall-page-faq p{margin:0 0 12px!important}
+.wall-page-faq p b{display:block;margin-bottom:2px;color:#0c0c0c;font-size:13px}
+
+/* ---------- wall size picker ---------- */
+.wp-sizes{margin:0 0 16px}
+.wp-sizes-label{margin:0 0 7px;font:800 10px/1 var(--sans,'Inter',Arial,sans-serif);letter-spacing:.12em;color:#0c0c0c}
+.wp-sizes-label span{color:#77736c}
+.wp-sizes-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.wp-sizes-row::-webkit-scrollbar{display:none}
+.wp-size{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:5px 11px 5px 5px;border:1.5px solid #d6d1c8;border-radius:10px;background:#fff;color:#0c0c0c;cursor:pointer;text-align:left;scroll-snap-align:start;-webkit-tap-highlight-color:transparent}
+.wp-size img{width:48px;height:40px;object-fit:cover;border-radius:6px;flex:none;background:#eee}
+.wp-size b{display:block;font:800 11px/1.15 var(--sans,'Inter',Arial,sans-serif);white-space:nowrap}
+.wp-size small{display:block;font:500 9.5px/1.25 var(--sans,'Inter',Arial,sans-serif);color:#666}
+.wp-size em{display:block;font:800 11.5px/1.2 var(--sans,'Inter',Arial,sans-serif);font-style:normal}
+.wp-size.on{border-color:#0c0c0c;box-shadow:inset 0 0 0 1px #0c0c0c;background:#f6f9d8}
+
+/* ---------- estimated delivery ---------- */
+.eta{position:relative;margin:2px 0 16px;padding:12px 14px 11px;border:1.5px solid #0c0c0c;border-radius:12px;background:#fff;box-shadow:4px 4px 0 #0c0c0c;overflow:hidden}
+.eta-head{display:flex;flex-direction:column;gap:3px}
+.eta-kicker{font:800 9px/1 var(--sans,'Inter',Arial,sans-serif);letter-spacing:.16em;color:#6b6b6b}
+.eta-date{font-family:'Archivo Hero','Arial Black',Arial,sans-serif;font-style:italic;font-weight:900;font-size:clamp(20px,5.6vw,26px);line-height:1.15;text-transform:uppercase;color:#0c0c0c;letter-spacing:-.01em}
+.eta-get{font-size:.6em;letter-spacing:.02em;vertical-align:.18em}
+.eta-roll{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .22em;border-radius:3px;background:linear-gradient(#e2ed52,#e2ed52) no-repeat 0 0/100% 100%}
+.eta-roll span{display:inline-block}
+.eta-road{position:relative;height:36px;margin:12px 6px 2px}
+.eta-road::before{content:'';position:absolute;left:0;right:0;top:25px;height:3px;background:repeating-linear-gradient(90deg,#cfc9bf 0 8px,transparent 8px 14px)}
+.eta-fill{position:absolute;left:0;top:25px;height:3px;width:100%;background:#0c0c0c;border-radius:2px}
+.eta-dot{position:absolute;top:21px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#e2ed52;border:2px solid #0c0c0c;box-sizing:border-box}
+.eta-d0{left:0}.eta-d1{left:50%}.eta-d2{left:100%}
+.eta-truck{position:absolute;top:2px;left:86%;width:38px;height:23px;margin-left:-19px}
+.eta-truck svg{width:100%;height:100%;display:block}
+.eta-pin{position:absolute;right:-9px;top:-3px;font-size:15px;line-height:1}
+.eta-steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px}
+.eta-steps span{display:flex;flex-direction:column;gap:1px;font:500 9.5px/1.25 var(--sans,'Inter',Arial,sans-serif);color:#666}
+.eta-steps span:nth-child(2){text-align:center;align-items:center}
+.eta-steps span:last-child{text-align:right;align-items:flex-end}
+.eta-steps b{font-size:10.5px;color:#0c0c0c}
+.eta-steps span:last-child small{color:#0c0c0c;font-weight:800}
+
+@media (prefers-reduced-motion:no-preference){
+  .eta.play .eta-fill{width:0;animation:etaFill 2.2s cubic-bezier(.45,0,.25,1) .35s forwards}
+  .eta.play .eta-truck{left:0;animation:etaDrive 2.2s cubic-bezier(.45,0,.25,1) .35s forwards,etaBob .28s ease-in-out .35s 8 alternate}
+  .eta.play .eta-dot{background:#fff;border-color:#cfc9bf}
+  .eta.play .eta-d0{animation:etaDot .35s ease .35s forwards}
+  .eta.play .eta-d1{animation:etaDot .35s ease 1.35s forwards}
+  .eta.play .eta-d2{animation:etaDot .35s ease 2.45s forwards}
+  .eta.play .eta-pin{opacity:0;transform:translateY(-16px);animation:etaPin .55s cubic-bezier(.3,1.7,.5,1) 2.45s forwards}
+  .eta.play .eta-roll{background-size:0 100%;animation:etaMark .45s ease 2.5s forwards}
+  .eta.play .eta-roll span{transform:translateY(110%);opacity:0;animation:etaRoll .6s cubic-bezier(.2,1.5,.45,1) 2.35s forwards}
+  .eta.play .eta-steps span:last-child small{animation:etaPop .5s ease 2.6s both}
+  @keyframes etaFill{to{width:100%}}
+  @keyframes etaDrive{from{left:0}to{left:86%}}
+  @keyframes etaBob{to{transform:translateY(-2px)}}
+  @keyframes etaDot{to{background:#e2ed52;border-color:#0c0c0c;transform:scale(1.2)}}
+  @keyframes etaPin{to{opacity:1;transform:none}}
+  @keyframes etaMark{to{background-size:100% 100%}}
+  @keyframes etaRoll{to{transform:none;opacity:1}}
+  @keyframes etaPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}
+}
