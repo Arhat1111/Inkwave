@@ -10,6 +10,8 @@
 <link href="assets/inkwaves-icon.webp" rel="icon" type="image/webp"/>
 <link href="css/styles-v109.css?v=111" rel="stylesheet"/><link href="css/wall-mock-v1.css?v=2" rel="stylesheet"/>
 <link href="css/hero-mobile-v1.css?v=2" rel="stylesheet"/>
+<link rel="preload" href="assets/fonts/archivo-latin-900-italic.woff2" as="font" type="font/woff2" media="(max-width:760px)" crossorigin>
+<link href="css/landing-mobile-v1.css?v=1" rel="stylesheet"/>
 <link href="css/wall-builder-v3.css?v=10" rel="stylesheet"/>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -45,6 +47,15 @@
 <nav aria-label="Poster categories" class="category-bar navbar-category-bar" id="categoryBar"></nav>
 <nav class="mobile-menu" id="mobileMenu"><a href="#categories">Shop by Category</a><a href="#offers">This Week's Wall Drop</a><a href="#wall-setups">Ready-made Walls</a><a href="#build-wall">Build Your Wall</a><a href="#custom-polaroid">Polaroids</a><a href="#shop">InkWave Studio Picks</a><a href="#custom">Start Customizing</a><a href="#reviews">Customer Reviews</a><a href="#about-preview">Why InkWave</a><a href="#story">About</a></nav>
 <main id="top">
+<section class="m-hero" aria-label="InkWave posters">
+<img class="m-hero-art" src="assets/hero/hero-wall.webp" alt="InkWave posters framed on a bedroom wall" width="558" height="582" fetchpriority="high" decoding="async"/>
+<div class="m-hero-copy">
+<p class="m-hero-kicker"><span class="m-stars" aria-label="Rated 5 stars">★★★★★</span><i aria-hidden="true"></i><span>STUDENT-BUILT AT NITK SURATHKAL</span></p>
+<h1 class="m-hero-title"><span id="mHeroTitle">TRANSFORM YOUR WALLS INTO A REFLECTION OF</span> <mark class="m-mark m-spark" id="mHeroAccent">YOU.</mark></h1>
+<p class="m-hero-desc" id="mHeroDescription">Curated posters for dreamers, creators, anime fans, music lovers and everyone in between.</p>
+</div>
+<div class="m-hero-actions"><a class="m-btn m-btn-dark" href="products.html">SHOP POSTERS <span aria-hidden="true">→</span></a><button class="m-btn m-btn-light" data-custom-product="" type="button">DESIGN YOUR OWN</button></div>
+</section>
 <section class="hero">
 <div class="hero-copy">
 <div class="stars">★★★★★</div>
@@ -61,7 +72,16 @@
 <div class="slider-price">FROM <strong>₹19</strong></div>
 <div class="slider-caption" id="sliderCaption">AUTOMATIC POSTER WALL ↓</div>
 </div>
-</section><section class="benefit-strip"><span>PRINTED IN INDIA</span><span>✦</span><span>300 GSM QUALITY</span><span>✦</span><span>MATTE LAMINATED PAPER</span><span>✦</span><span>UPI · CARDS · CASH ON DELIVERY</span></section><section class="wall-setups-section section-pad" id="wall-setups" hidden>
+</section><section class="benefit-strip"><span>PRINTED IN INDIA</span><span>✦</span><span>300 GSM QUALITY</span><span>✦</span><span>MATTE LAMINATED PAPER</span><span>✦</span><span>UPI · CARDS · CASH ON DELIVERY</span></section><section class="m-features" aria-label="Why InkWave">
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z"/><path d="m2.5 12 9.5 5 9.5-5"/><path d="m2.5 16 9.5 5 9.5-5"/></svg><span>Premium<br/>300 GSM</span></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/></svg><span>Vibrant, Fade-<br/>Resistant Prints</span></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Pan-India<br/>Delivery</span></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Loved by 1000+<br/>Wall Creators</span></div>
+</section><section class="m-reviews" id="real-walls" aria-label="Customer walls" hidden>
+<div class="m-rev-head"><h2>REAL WALLS,<br/>REAL <mark class="m-mark m-spark">STORIES.</mark></h2><p>See how our community brings their spaces to life with InkWave.</p></div>
+<div class="m-rev-rail"><div class="m-rev-track" id="mReviewTrack" tabindex="0"></div><button class="m-rev-next" id="mReviewNext" type="button" aria-label="Next customer wall">→</button></div>
+<a class="m-btn m-btn-dark m-rev-cta" href="#reviews">EXPLORE CUSTOMER WALLS <span aria-hidden="true">→</span></a>
+</section><section class="wall-setups-section section-pad" id="wall-setups" hidden>
 <div class="wall-setups-head">
 <p class="overline">READY-MADE WALL SETUPS</p>
 <h2>WALLS WE'VE ALREADY DESIGNED.</h2>
@@ -163,6 +183,7 @@
 </div>
 </div>
 </section><section class="poster-categories section-pad" id="categories">
+<div class="m-vibe-head"><h2>EXPLORE BY <mark class="m-mark m-spark">VIBE</mark></h2><p>Find posters that match your world.</p></div>
 <div class="title-row"><div><p class="overline">FIND YOUR WALL'S MOOD</p><h2 id="categoriesTitle">SHOP BY CATEGORY</h2></div><p class="section-description">Pick a category, then choose A6, A5, A4 or A3 on any product.</p></div>
 <div aria-label="Shop poster categories carousel" class="category-carousel">
 <button aria-label="Previous categories" class="category-carousel-arrow category-carousel-prev" id="categoryPrev" type="button">←</button>
@@ -256,6 +277,6 @@
   };
   document.head.appendChild(s);
 })();
-</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=4"></script><script src="js/app-v114.js?v=115"></script><script src="js/wall-builder-v3.js?v=12"></script>
+</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=4"></script><script src="js/app-v114.js?v=116"></script><script src="js/wall-builder-v3.js?v=12"></script>
 </body>
 </html>
