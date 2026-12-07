@@ -471,7 +471,7 @@
   function describe(x) {
     if (x.description) return x.description;
     const split = x.l.spots.find(s => s.split);
-    return `A ready-made ${x.l.name.toLowerCase()} designed by InkWave: ${x.l.posters} posters picked to work together${split ? `, built around one big centre print that spans ${split.cols * split.rows} A3 sheets` : ''}. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.`;
+    return `A ready-made wall on our ${x.l.name} layout, designed by InkWave: ${x.l.posters} posters picked to work together${split ? `, built around one big centre print that spans ${split.cols * split.rows} A3 sheets` : ''}. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.`;
   }
   function similarSetups(x) {
     const cats = new Set(x.items.map(p => p.category));
@@ -702,7 +702,7 @@
     state.cart.push({
       key: `custom-wall-${l.id}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       id: `custom-wall-${l.id}`,
-      name: `Custom ${l.name}`,
+      name: `${l.name} · custom wall`,
       image: wall.spots[heroIndex].preview,
       quantity: 1,
       customType: 'wall',
@@ -715,7 +715,7 @@
     wall.run++; wall.theme = null; wall.setup = null;
     wall.spots = Array(l.spots.length).fill(null);
     renderIdeas(); render();
-    showToast(`${l.name} added to your bag`);
+    showToast(`${l.name} added · another upgrade for your wall.`);
     if (pageState.open) {
       const snap = pageState.snapshot;
       if (pageState.pushed && history.length > 1) { pageState.pushed = false; history.replaceState(null, '', location.pathname + location.search); }

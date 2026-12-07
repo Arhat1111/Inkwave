@@ -11,7 +11,9 @@
 <link href="css/styles-v109.css?v=111" rel="stylesheet"/><link href="css/wall-mock-v1.css?v=2" rel="stylesheet"/>
 <link href="css/hero-mobile-v1.css?v=2" rel="stylesheet"/>
 <link rel="preload" href="assets/fonts/archivo-latin-900-italic.woff2" as="font" type="font/woff2" media="(max-width:760px)" crossorigin>
-<link href="css/landing-mobile-v1.css?v=1" rel="stylesheet"/>
+<link href="css/landing-mobile-v1.css?v=2" rel="stylesheet"/>
+<link href="css/refresh-v1.css?v=1" rel="stylesheet"/>
+<link rel="stylesheet" href="css/bottom-nav-v1.css?v=1"/>
 <link href="css/wall-builder-v3.css?v=10" rel="stylesheet"/>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -47,23 +49,26 @@
 <nav aria-label="Poster categories" class="category-bar navbar-category-bar" id="categoryBar"></nav>
 <nav class="mobile-menu" id="mobileMenu"><a href="#categories">Shop by Category</a><a href="#offers">This Week's Wall Drop</a><a href="#wall-setups">Ready-made Walls</a><a href="#build-wall">Build Your Wall</a><a href="#custom-polaroid">Polaroids</a><a href="#shop">InkWave Studio Picks</a><a href="#custom">Start Customizing</a><a href="#reviews">Customer Reviews</a><a href="#about-preview">Why InkWave</a><a href="#story">About</a></nav>
 <main id="top">
+<p class="home-announce" id="homeAnnouncement">FREE DELIVERY ON ₹300+ · CASH ON DELIVERY AVAILABLE</p>
 <section class="m-hero" aria-label="InkWave posters">
 <img class="m-hero-art" src="assets/hero/hero-wall.webp" alt="InkWave posters framed on a bedroom wall" width="558" height="582" fetchpriority="high" decoding="async"/>
 <div class="m-hero-copy">
-<p class="m-hero-kicker"><span class="m-stars" aria-label="Rated 5 stars">★★★★★</span><i aria-hidden="true"></i><span>STUDENT-BUILT AT NITK SURATHKAL</span></p>
-<h1 class="m-hero-title"><span id="mHeroTitle">TRANSFORM YOUR WALLS INTO A REFLECTION OF</span> <mark class="m-mark m-spark" id="mHeroAccent">YOU.</mark></h1>
-<p class="m-hero-desc" id="mHeroDescription">Curated posters for dreamers, creators, anime fans, music lovers and everyone in between.</p>
+<p class="m-hero-rating" data-rating="" hidden=""><span class="rate-stars" data-rating-stars="" aria-hidden="true">★★★★★</span><span class="rate-text" data-rating-text=""></span></p>
+<p class="m-hero-kicker" id="mHeroKicker">✦ INDEPENDENT POSTER STUDIO · BORN AT NITK</p>
+<h1 class="m-hero-title"><span id="mHeroTitle">YOUR WALL.</span> <em id="mHeroAccent">YOUR OBSESSION.</em></h1>
+<p class="m-hero-desc" id="mHeroDescription">Anime. Music. Motorsport. Cinema. Everything you’re obsessed with, now on your wall.</p>
+<p class="m-price-pill">PREMIUM POSTERS FROM <b>₹19</b></p>
 </div>
-<div class="m-hero-actions"><a class="m-btn m-btn-dark" href="products.html">SHOP POSTERS <span aria-hidden="true">→</span></a><button class="m-btn m-btn-light" data-custom-product="" type="button">DESIGN YOUR OWN</button></div>
+<div class="m-hero-actions"><a class="m-btn m-btn-dark" href="products.html">SHOP YOUR VIBE <span aria-hidden="true">→</span></a><a class="m-btn m-btn-light" href="#build-wall">BUILD YOUR WALL</a></div>
 </section>
 <section class="hero">
 <div class="hero-copy">
-<div class="stars">★★★★★</div>
-<p class="hero-kicker" id="heroKicker">STUDENT-BUILT POSTER STUDIO · NITK SURATHKAL</p>
-<h1><span id="heroTitle">MAKE YOUR WALL</span><em id="heroAccent">IMPOSSIBLE TO IGNORE.</em></h1>
-<p class="hero-description" id="heroDescription"></p>
-<div class="hero-actions"><a class="button button-dark" href="products.html">SHOP POSTERS <span>→</span></a><button class="button button-outline" data-custom-product="">DESIGN YOUR OWN</button></div>
-<div class="hero-notes"><span>300 GSM QUALITY</span><span>MATTE LAMINATED</span><span>DELIVERY ACROSS INDIA</span></div>
+<div class="stars hero-rating" data-rating="" hidden=""><span class="rate-stars" data-rating-stars="" aria-hidden="true">★★★★★</span><span class="rate-text" data-rating-text=""></span></div>
+<p class="hero-kicker" id="heroKicker">✦ INDEPENDENT POSTER STUDIO · BORN AT NITK</p>
+<h1><span id="heroTitle">YOUR WALL.</span><em id="heroAccent">YOUR OBSESSION.</em></h1>
+<p class="hero-description" id="heroDescription">Anime. Music. Motorsport. Cinema. Everything you’re obsessed with, now on your wall.</p>
+<div class="hero-actions"><a class="button button-dark" href="products.html">SHOP YOUR VIBE <span>→</span></a><a class="button button-outline" href="#build-wall">BUILD YOUR WALL</a></div>
+<div class="hero-notes"><span>300 GSM</span><span>MATTE LAMINATED</span><span>MADE IN INDIA</span></div>
 </div>
 <div aria-label="Automatically scrolling InkWave poster wall" class="polaroid-slider" id="verticalSlider">
 <div class="polaroid-wall" id="polaroidWall"></div>
@@ -74,11 +79,11 @@
 </div>
 </section><section class="benefit-strip"><span>PRINTED IN INDIA</span><span>✦</span><span>300 GSM QUALITY</span><span>✦</span><span>MATTE LAMINATED PAPER</span><span>✦</span><span>UPI · CARDS · CASH ON DELIVERY</span></section><section class="m-features" aria-label="Why InkWave">
 <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8 12 13l9.5-5L12 3Z"/><path d="m2.5 12 9.5 5 9.5-5"/><path d="m2.5 16 9.5 5 9.5-5"/></svg><span>Premium<br/>300 GSM</span></div>
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/></svg><span>Vibrant, Fade-<br/>Resistant Prints</span></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Matte<br/>Laminated</span></div>
+<div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="m8.6 13.4-1.6 8 5-2.6 5 2.6-1.6-8"/></svg><span>Made in<br/>India</span></div>
 <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h11v10H2z"/><path d="M13 9h4.5l3.5 3.5V16h-8"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Pan-India<br/>Delivery</span></div>
-<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Loved by 1000+<br/>Wall Creators</span></div>
 </section><section class="m-reviews" id="real-walls" aria-label="Customer walls" hidden>
-<div class="m-rev-head"><h2>REAL WALLS,<br/>REAL <mark class="m-mark m-spark">STORIES.</mark></h2><p>See how our community brings their spaces to life with InkWave.</p></div>
+<div class="m-rev-head"><h2>REAL WALLS.<br/>REAL <mark class="m-mark m-spark">VIBES.</mark></h2><p>See how our community brings their spaces to life with InkWave.</p></div>
 <div class="m-rev-rail"><div class="m-rev-track" id="mReviewTrack" tabindex="0"></div><button class="m-rev-next" id="mReviewNext" type="button" aria-label="Next customer wall">→</button></div>
 <a class="m-btn m-btn-dark m-rev-cta" href="#reviews">EXPLORE CUSTOMER WALLS <span aria-hidden="true">→</span></a>
 </section><section class="wall-setups-section section-pad" id="wall-setups" hidden>
@@ -95,8 +100,8 @@
 </section><section class="wall-builder-section section-pad" id="build-wall">
 <div class="wall-builder-copy">
 <p class="overline">BUILD YOUR WALL</p>
-<h2>YOUR PHOTOS. ONE WALL. ONE PRICE.</h2>
-<p class="wall-builder-description">Pick a layout, fill every spot with your own photos or Pinterest finds, and we print the whole set on 300 GSM matte laminated paper. Big centre prints are split across A3 sheets that join on your wall. Free delivery on the Large wall and up.</p>
+<h2>DON’T JUST SHOP POSTERS. BUILD YOUR WALL.</h2>
+<p class="wall-builder-description"><strong>Pick a layout. Choose your posters. Preview your wall.</strong> Use our posters, your own photos or Pinterest finds, and we print the whole set on 300 GSM matte laminated paper. Big centre prints are split across A3 sheets that join on your wall. Free delivery on The Statement and up.</p>
 <p class="wall-layout-hint">7 LAYOUTS · SWIPE FOR MORE →</p>
 <div class="wall-layout-picker" id="wallLayoutPicker" aria-label="Choose a wall layout"></div>
 <div class="wall-pinterest-tip">
@@ -183,8 +188,8 @@
 </div>
 </div>
 </section><section class="poster-categories section-pad" id="categories">
-<div class="m-vibe-head"><h2>EXPLORE BY <mark class="m-mark m-spark">VIBE</mark></h2><p>Find posters that match your world.</p></div>
-<div class="title-row"><div><p class="overline">FIND YOUR WALL'S MOOD</p><h2 id="categoriesTitle">SHOP BY CATEGORY</h2></div><p class="section-description">Pick a category, then choose A6, A5, A4 or A3 on any product.</p></div>
+<div class="m-vibe-head"><h2>PICK YOUR <mark class="m-mark m-spark">OBSESSION.</mark></h2><p>Find posters that match your world.</p></div>
+<div class="title-row"><div><p class="overline">FIND YOUR WALL'S MOOD</p><h2 id="categoriesTitle">PICK YOUR OBSESSION.</h2></div><p class="section-description">Pick a category, then choose A6, A5, A4 or A3 on any product.</p></div>
 <div aria-label="Shop poster categories carousel" class="category-carousel">
 <button aria-label="Previous categories" class="category-carousel-arrow category-carousel-prev" id="categoryPrev" type="button">←</button>
 <div aria-label="Poster categories" class="category-grid category-slider-track" id="categoryGrid" tabindex="0"></div>
@@ -192,12 +197,12 @@
 </div>
 <div aria-hidden="true" class="category-slider-meta"><span id="categorySliderStatus">01 / 01</span><div class="category-slider-progress"><i id="categorySliderThumb"></i></div><span>SWIPE TO EXPLORE</span></div>
 </section><section class="offers section-pad" id="offers">
-<div class="title-row drop-title-row"><div><p class="overline drop-overline">NITK FRESHER DROP — LIMITED STOCK</p><h2>THIS WEEK'S WALL DROP</h2></div><p class="section-description">Limited-stock poster deals for this week. Mix designs in the same size and eligible bundle savings are calculated automatically in your bag.</p></div>
+<div class="title-row drop-title-row"><div><p class="overline drop-overline">NITK FRESHER DROP — LIMITED STOCK</p><h2>THE WALL DROP.</h2></div><p class="section-description">Limited-stock poster deals for this week. Mix designs in the same size and eligible bundle savings are calculated automatically in your bag.</p></div>
 <div class="offer-grid" id="offerGrid"></div>
 </section><section class="custom-polaroid-section section-pad" id="custom-polaroid">
 <div class="polaroid-builder-copy">
 <p class="overline">CUSTOMIZED POLAROIDS</p>
-<h2>TURN YOUR PHOTOS INTO POLAROIDS.</h2>
+<h2>MEMORIES, BUT MAKE THEM PRINTED.</h2>
 <p class="polaroid-builder-description">Upload your favourite photos and turn them into small keepsakes for your wall, desk, hostel room or memory board.</p>
 <div class="polaroid-price-cards">
 <article><span>01</span><strong>1 POLAROID</strong><b>₹10</b></article>
@@ -222,33 +227,33 @@
 </div>
 </div>
 </section><section class="shop section-pad" id="shop">
-<div class="title-row"><div><p class="overline">INKWAVE STUDIO PICK</p><h2 id="shopTitle">BEST SELLERS</h2></div><p class="section-description">Every poster is available in all four sizes with transparent, fixed pricing.</p></div>
-<div class="shop-toolbar"><div class="filter-chips" id="filterChips"></div><label class="search-field" id="searchField"><svg viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="productSearch" placeholder="Search InkWave" type="search"/></label></div>
+<div class="title-row"><div><p class="overline">INKWAVE STUDIO PICK</p><h2 id="shopTitle">THE FAN FAVOURITES.</h2></div><p class="section-description">Every poster is available in all four sizes with transparent, fixed pricing.</p></div>
+<div class="shop-toolbar"><div class="filter-chips" id="filterChips"></div><label class="search-field" id="searchField"><svg viewbox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="productSearch" placeholder="What’s your current obsession?" type="search"/></label></div>
 <div class="product-grid" id="productGrid"></div><div class="empty-state" hidden="" id="emptyState">New posters are being added soon.</div><div class="home-products-cta"><a class="button button-dark" href="products.html">VIEW ALL PRODUCTS →</a></div>
 </section><section class="custom-section section-pad" id="custom">
-<div class="custom-copy"><p class="overline">CUSTOM POSTERS</p><h2 id="customTitle">BUILD A POSTER THAT IS COMPLETELY YOURS.</h2><p id="customDescription"></p><div class="custom-points"><span>01 · UPLOAD</span><span>02 · PICK SIZE</span><span>03 · PREVIEW</span><span>04 · ORDER</span></div><button class="button button-dark" data-custom-product="">START CUSTOMIZING →</button></div>
+<div class="custom-copy"><p class="overline">CUSTOM POSTERS</p><h2 id="customTitle">YOU IMAGINE IT. WE PRINT IT.</h2><p id="customDescription"></p><div class="custom-points"><span>01 · UPLOAD</span><span>02 · PICK SIZE</span><span>03 · PREVIEW</span><span>04 · ORDER</span></div><button class="button button-dark" data-custom-product="">START CUSTOMIZING →</button></div>
 <div class="custom-stage"><div class="custom-grid"></div><div class="custom-poster custom-back"><img alt="Custom poster example" src="assets/poster-chaos.svg"/></div><div class="custom-poster custom-front"><img alt="Custom poster preview" src="assets/poster-custom.svg"/></div><div class="custom-sticker">YOUR ART<br/>YOUR WALL ✦</div></div>
 </section><section class="reviews-section section-pad" id="reviews">
-<div class="title-row reviews-heading"><div><p class="overline">FROM THE INKWAVE COMMUNITY</p><h2>CUSTOMER WALL PHOTOS / REVIEWS</h2></div><div class="review-summary"><strong id="reviewAverage">5.0</strong><span aria-hidden="true" class="review-summary-stars">★★★★★</span><small id="reviewCount">Customer reviews</small></div></div>
+<div class="title-row reviews-heading"><div><p class="overline">FROM THE INKWAVE COMMUNITY</p><h2>REAL WALLS. REAL PEOPLE. REAL VIBES.</h2></div><div class="review-summary"><strong id="reviewAverage">5.0</strong><span aria-hidden="true" class="review-summary-stars">★★★★★</span><small id="reviewCount">Customer reviews</small></div></div>
 <div class="reviews-viewport">
 <div class="reviews-track" id="reviewsTrack"></div>
 </div>
 <div class="reviews-footer"><p>Got your posters? Send us a photo of your wall — we would love to feature it.</p><div class="review-controls"><button aria-label="Previous reviews" id="reviewPrev">←</button><button aria-label="Next reviews" id="reviewNext">→</button></div></div>
-</section><section class="quality-grid section-pad" id="about-preview"><div class="why-heading"><p class="overline">WHY INKWAVE</p><h2>MADE FOR BETTER WALLS.</h2></div>
+</section><section class="quality-grid section-pad" id="about-preview"><div class="why-heading"><p class="overline">WHY INKWAVE</p><h2>NOT YOUR AVERAGE POSTER.</h2></div>
 <article><span>01</span><h3>300 GSM QUALITY</h3><p>Thick paper stock that feels substantial and holds colour sharply.</p></article>
 <article><span>02</span><h3>CUSTOM CREATIONS</h3><p>Turn your own photos, graphics and artwork into an InkWave print.</p></article>
 <article><span>03</span><h3>MATTE LAMINATED PAPER</h3><p>A low-glare laminated finish designed for cleaner-looking wall displays.</p></article>
 </section><section class="story section-pad" id="story">
 <div class="story-visual"><div class="story-sun"></div><div class="story-type">NITK<br/>SURATHKAL</div><div class="story-wave"></div><span>WHERE INKWAVE STARTED</span></div>
 <div class="story-copy"><p class="overline">ABOUT INKWAVE</p><h2 id="aboutTitle">FROM A HOSTEL ROOM TO YOUR WALL.</h2><p id="aboutBody"></p><a href="about.html">READ OUR STORY →</a></div>
-</section><section class="faq section-pad" id="faq"><div class="title-row"><div><p class="overline">HELP CENTER</p><h2>GOOD TO KNOW</h2></div></div><div class="accordion">
+</section><section class="faq section-pad" id="faq"><div class="title-row"><div><p class="overline">HELP CENTER</p><h2>THINGS YOU MIGHT BE WONDERING.</h2></div></div><div class="accordion">
 <details><summary>What are the poster sizes and prices?<span>+</span></summary><p>A6 ₹19, A5 ₹39, A4 ₹69 and A3 ₹99. The size offers are applied automatically in the cart.</p></details>
 <details><summary>Can I upload my own design?<span>+</span></summary><p>Yes. Select “Design your own,” upload a JPG, PNG or WebP file, then choose your size and finish.</p></details>
 <details><summary>What paper do you use?<span>+</span></summary><p>InkWave posters are presented as 300 GSM quality prints with matte lamination as the standard finish.</p></details>
 <details><summary>How long does delivery take?<span>+</span></summary><p>Orders are delivered across India in 6–7 days. Delivery is ₹69 below ₹300 and free when your products total ₹300 or more. You get tracking details once your order ships. <a href="policies.html#shipping" style="text-decoration:underline">Shipping policy</a></p></details><details><summary>Can I cancel or return my order?<span>+</span></summary><p>You can cancel free of charge any time before your order is printed. Because every poster is printed to order, we don't take back posters for a change of mind, but if anything arrives damaged or misprinted, tell us within 48 hours with photos and we'll replace or refund it. <a href="policies.html#returns" style="text-decoration:underline">Returns &amp; refunds</a></p></details><details><summary>How are payments processed?<span>+</span></summary><p>Pay online through Razorpay (UPI, cards, netbanking, wallets), or choose Cash on Delivery at checkout and pay when your order arrives. COD has a ₹25 fee, is available on orders up to ₹2,000, and we confirm every COD order with you on WhatsApp before shipping.</p></details>
 </div></section></main>
-<footer><div class="footer-top"><div><div class="footer-brand footer-brand-image"><img alt="InkWave" src="assets/inkwaves-wordmark.webp"/></div><p>POSTERS FOR WALLS WITH PERSONALITY.</p></div><div class="footer-columns"><div><strong>SHOP</strong><a href="products.html">Products</a><a href="#categories">Categories</a><a href="#offers">Offers</a><button data-custom-product="">Custom build</button><a href="#custom-polaroid">Custom polaroids</a></div><div><strong>INFO</strong><a href="about.html">About</a><a href="#reviews">Reviews</a><a href="#faq">FAQs</a><a href="policies.html#shipping">Shipping &amp; delivery</a><a href="policies.html#returns">Returns &amp; refunds</a><a href="policies.html#privacy">Privacy</a><a href="policies.html#terms">Terms</a></div><div><strong>CONTACT</strong><a href="mailto:helloinkwave.in@gmail.com" id="footerEmail">Email ↗</a><a href="https://instagram.com/inkwavesnitk" id="footerInstagram" rel="noreferrer" target="_blank">Instagram ↗</a></div></div></div><div class="footer-bottom"><span>© 2026 INKWAVE INDIA</span><span>BUILT AT NITK SURATHKAL.</span></div></footer>
-<aside aria-hidden="true" class="cart-drawer" id="cartDrawer"><div class="drawer-head"><h2>YOUR BAG</h2><button class="close-btn" id="closeCart">×</button></div><div class="cart-items" id="cartItems"></div><div class="cart-empty" id="cartEmpty"><div class="empty-art">✦</div><h3>YOUR WALL LOOKS LONELY.</h3><p>Add a poster to get started.</p></div><div class="cart-footer" hidden="" id="cartFooter"><p class="offer-message" id="offerMessage"></p><div class="coupon-row"><input id="couponInput" placeholder="Coupon code"/><button id="applyCoupon">APPLY</button></div><p class="coupon-message" id="couponMessage"></p><div class="cart-policy-banner">MINIMUM ORDER ₹200 <span>•</span> ₹69 DELIVERY <span>•</span> FREE AT ₹300+</div><div class="price-line"><span>Products before offers</span><strong id="cartSubtotal">₹0</strong></div><div class="price-line savings-line"><span>Size offer savings</span><strong id="offerSavings">− ₹0</strong></div><div class="price-line coupon-discount-line" id="couponDiscountLine" hidden><span>Coupon discount</span><strong id="couponDiscount">− ₹0</strong></div><div class="price-line delivery-line" id="deliveryLine"><span>Delivery charge</span><strong id="deliveryCharge">₹69</strong></div><p class="delivery-message" id="deliveryMessage">Minimum order ₹200 · free delivery at ₹300+.</p><div class="price-line eligible-line"><span>Eligible product value</span><strong id="eligibleProductValue">₹0</strong></div><div class="price-line total-line"><span>Final payable</span><strong id="cartTotal">₹0</strong></div><button class="button button-dark full" id="checkoutButton">SECURE CHECKOUT</button><small>Minimum order ₹200 · free delivery at ₹300+ · otherwise ₹69 delivery</small></div></aside>
+<footer><div class="footer-top"><div><div class="footer-brand footer-brand-image"><img alt="InkWave" src="assets/inkwaves-wordmark.webp"/></div><p>FOR THE OBSESSED. FOR THE EXPRESSIVE. FOR THE WALLS THAT REFUSE TO BE BORING.</p></div><div class="footer-columns"><div><strong>SHOP</strong><a href="products.html">Products</a><a href="#categories">Categories</a><a href="#offers">Offers</a><button data-custom-product="">Custom build</button><a href="#custom-polaroid">Custom polaroids</a></div><div><strong>INFO</strong><a href="about.html">About</a><a href="#reviews">Reviews</a><a href="#faq">FAQs</a><a href="policies.html#shipping">Shipping &amp; delivery</a><a href="policies.html#returns">Returns &amp; refunds</a><a href="policies.html#privacy">Privacy</a><a href="policies.html#terms">Terms</a></div><div><strong>CONTACT</strong><a href="mailto:helloinkwave.in@gmail.com" id="footerEmail">Email ↗</a><a href="https://instagram.com/inkwavesnitk" id="footerInstagram" rel="noreferrer" target="_blank">Instagram ↗</a></div></div></div><div class="footer-bottom"><span>© 2026 INKWAVE INDIA</span><span>BUILT AT NITK SURATHKAL.</span></div></footer>
+<aside aria-hidden="true" class="cart-drawer" id="cartDrawer"><div class="drawer-head"><h2>YOUR WALL’S NEXT UPGRADE.</h2><button class="close-btn" id="closeCart">×</button></div><div class="bag-progress" hidden="" id="bagProgress"><p id="bagProgressText"></p><div class="bag-progress-track"><i id="bagProgressFill"></i><span id="bagProgressMark"></span></div><div class="bag-progress-scale" id="bagProgressScale"></div></div><div class="cart-items" id="cartItems"></div><div class="cart-empty" id="cartEmpty"><div class="empty-art">✦</div><h3>YOUR WALL LOOKS LONELY.</h3><p>Add a poster to get started.</p></div><div class="cart-footer" hidden="" id="cartFooter"><p class="offer-message" id="offerMessage"></p><div class="coupon-row"><input id="couponInput" placeholder="Coupon code"/><button id="applyCoupon">APPLY</button></div><p class="coupon-message" id="couponMessage"></p><div class="cart-policy-banner">MINIMUM ORDER ₹200 <span>•</span> ₹69 DELIVERY <span>•</span> FREE AT ₹300+</div><div class="price-line"><span>Products before offers</span><strong id="cartSubtotal">₹0</strong></div><div class="price-line savings-line"><span>Size offer savings</span><strong id="offerSavings">− ₹0</strong></div><div class="price-line coupon-discount-line" id="couponDiscountLine" hidden><span>Coupon discount</span><strong id="couponDiscount">− ₹0</strong></div><div class="price-line delivery-line" id="deliveryLine"><span>Delivery charge</span><strong id="deliveryCharge">₹69</strong></div><p class="delivery-message" id="deliveryMessage">Minimum order ₹200 · free delivery at ₹300+.</p><div class="price-line eligible-line"><span>Eligible product value</span><strong id="eligibleProductValue">₹0</strong></div><div class="price-line total-line"><span>Final payable</span><strong id="cartTotal">₹0</strong></div><button class="button button-dark full" id="checkoutButton">SECURE CHECKOUT</button><small>Minimum order ₹200 · free delivery at ₹300+ · otherwise ₹69 delivery</small></div></aside>
 <div class="overlay" id="overlay"></div>
 <div aria-labelledby="modalTitle" aria-modal="true" class="modal" hidden="" id="productModal" role="dialog">
 <button class="modal-close" data-close-modal="">×</button>
@@ -259,7 +264,7 @@
 <button aria-label="Next mockup" class="modal-mockup-arrow next" id="modalMockupNext" type="button">→</button>
 <div class="modal-mockup-dots" id="modalMockupDots"></div>
 </div>
-<label class="upload-box" hidden="" id="uploadBox"><input accept="image/png,image/jpeg,image/webp" id="customUpload" type="file"/><span>UPLOAD JPG, PNG OR WEBP</span><small>Recommended: 2000px or larger</small></label>
+<label class="upload-box" hidden="" id="uploadBox"><input accept="image/png,image/jpeg,image/webp" id="customUpload" type="file"/><span>DROP YOUR IMAGINATION HERE.</span><small>JPG, PNG or WebP · 2000px or larger looks best</small></label>
 </div>
 <div class="modal-content"><span class="overline" id="modalCategory"></span><h2 id="modalTitle"></h2><p id="modalDescription"></p><div class="option-group"><div class="option-label"><strong>SIZE</strong><span id="selectedSizeText"></span></div><div class="segmented size-segmented" id="sizeOptions"></div><div class="selected-offer" id="selectedOffer"></div></div><div class="option-group"><div class="option-label"><strong>FINISH</strong></div><div class="segmented" id="finishOptions"></div></div><div class="modal-buy-row"><div><small>PER POSTER</small><strong id="modalPrice">₹0</strong></div><button class="button button-dark" id="addToCartButton">ADD TO BAG</button></div><a class="modal-full-page-link" href="products.html" id="modalFullPageLink">VIEW FULL PRODUCT PAGE →</a></div>
 </div>
@@ -277,6 +282,7 @@
   };
   document.head.appendChild(s);
 })();
-</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=4"></script><script src="js/app-v114.js?v=116"></script><script src="js/wall-builder-v3.js?v=12"></script>
+</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=5"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/app-v114.js?v=117"></script><script src="js/wall-builder-v3.js?v=13"></script>
+<script src="js/bottom-nav-v1.js?v=1" defer></script>
 </body>
 </html>

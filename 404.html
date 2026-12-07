@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex"/>
+<title>Page not found — InkWave</title>
+<link rel="icon" href="/assets/inkwaves-icon.webp" type="image/webp"/>
+<style>
+@font-face{font-family:'Archivo Hero';font-style:italic;font-weight:900;font-display:swap;src:url('/assets/fonts/archivo-latin-900-italic.woff2') format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#f5f1ed;color:#0c0c0c;font-family:Inter,Arial,sans-serif}
+header{padding:18px;text-align:center;border-bottom:1px solid #e0dbd3;background:#fff}
+header img{height:34px}
+main{flex:1;display:grid;place-items:center;padding:40px 20px}
+.box{max-width:520px;text-align:center}
+.frame{position:relative;width:150px;height:200px;margin:0 auto 30px;border:6px solid #0c0c0c;background:#e2ed52;transform:rotate(-14deg) translateY(14px);box-shadow:8px 10px 0 rgba(0,0,0,.12)}
+.frame::before{content:'404';position:absolute;inset:0;display:grid;place-items:center;font:900 italic 46px/1 'Archivo Hero','Arial Black',sans-serif}
+.nail{width:10px;height:10px;border-radius:50%;background:#0c0c0c;margin:0 auto -6px}
+h1{margin:0;font:900 italic clamp(28px,7vw,44px)/1.02 'Archivo Hero','Arial Black',sans-serif;text-transform:uppercase;letter-spacing:-.02em}
+p{margin:14px auto 0;max-width:380px;font-size:14px;line-height:1.5;color:#444}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+a.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border:1.5px solid #0c0c0c;border-radius:8px;font:700 11px/1 Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#0c0c0c;background:#fff}
+a.btn.dark{background:#0c0c0c;color:#fff}
+</style>
+</head>
+<body>
+<header><a href="/"><img src="/assets/inkwaves-wordmark.webp" alt="InkWave"/></a></header>
+<main><div class="box">
+<div class="nail" aria-hidden="true"></div><div class="frame" aria-hidden="true"></div>
+<h1>Looks like this poster fell off the wall.</h1>
+<p>The page you’re looking for isn’t here any more. Let’s get you back to something worth hanging.</p>
+<div class="actions"><a class="btn dark" href="/products.html">Shop your vibe →</a><a class="btn" href="/">Back to home</a></div>
+</div></main>
+</body>
+</html>

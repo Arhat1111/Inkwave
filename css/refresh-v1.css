@@ -1,0 +1,28 @@
+/* InkWave · Dec 2026 copy refresh: rating, announcement strip, bag progress bar. */
+
+/* Real rating (filled from customer reviews by renderRating in app-v114.js) */
+.rate-stars{--r:100%;display:inline-block;background:linear-gradient(90deg,#0c0c0c var(--r),#cfc9bf var(--r));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.hero-rating:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hero-rating .rate-text{font:600 10px/1 var(--sans,'Inter',Arial,sans-serif);letter-spacing:.12em;color:#3a3a3a}
+
+/* Free-delivery strip under the header (homepage) */
+.home-announce{margin:0;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#0c0c0c;color:#fff;text-align:center;font:600 9.5px/1.3 var(--sans,'Inter',Arial,sans-serif);letter-spacing:.14em;text-transform:uppercase}
+
+/* Bag */
+.cart-drawer .drawer-head h2{font-size:clamp(21px,6vw,28px);line-height:1.05;letter-spacing:-.01em;padding-right:10px}
+.bag-progress{padding:12px 22px 14px;border-bottom:1px solid #e4e0d9;background:#faf9f5}
+.bag-progress[hidden]{display:none}
+.bag-progress p{margin:0 0 9px;font:500 12px/1.35 var(--sans,'Inter',Arial,sans-serif);color:#1a1a1a}
+.bag-progress p b{font-weight:800}
+.bag-progress-track{position:relative;height:8px;border-radius:6px;background:#e7e3dc;overflow:visible}
+.bag-progress-track i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:#0c0c0c;transition:width .45s ease}
+.bag-progress.done .bag-progress-track i{background:#2f9e44}
+.bag-progress.below-min .bag-progress-track i{background:#ff5a36}
+.bag-progress-track span{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:#0c0c0c;border-radius:1px}
+.bag-progress-scale{position:relative;height:13px;margin-top:6px;font:600 9px/13px var(--sans,'Inter',Arial,sans-serif);letter-spacing:.04em;color:#77736c;text-transform:uppercase}
+.bag-progress-scale span{position:absolute;top:0;white-space:nowrap}
+.bag-progress-scale span:first-child{left:0}
+.bag-progress-scale span:nth-child(2){transform:translateX(-50%)}
+.bag-progress-scale span:last-child{right:0}
+@media (max-width:760px){.home-announce{font-size:8.5px;letter-spacing:.1em;padding:7px 8px}}
+@media (max-width:760px){.wall-builder-copy h2{font-size:clamp(32px,9.4vw,42px);line-height:.96}}
