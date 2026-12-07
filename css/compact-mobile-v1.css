@@ -1,0 +1,147 @@
+/* InkWave · compact homepage on phones (≤760px): less scrolling, same content.
+   Loaded last on index.html. Laptop and tablet layouts are untouched. */
+@media (max-width:760px){
+
+  /* ---------- every section ---------- */
+  main .section-pad{padding:28px 14px!important}
+  main .section-pad h2{font-size:clamp(26px,8vw,33px)!important;line-height:.96!important;margin:6px 0 8px!important;letter-spacing:-.01em}
+  main .section-pad .overline{font-size:9.5px!important;margin:0 0 2px!important}
+  main .section-pad .title-row{margin-bottom:14px!important;gap:6px!important;min-height:0!important}
+  main .section-pad .section-description{font-size:12.5px!important;line-height:1.45!important;margin:0!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  main .section-pad .m-vibe-head{margin-bottom:12px}
+  main .section-pad .m-vibe-head h2{font-size:clamp(24px,7.2vw,30px)!important;margin:0!important}
+  main .section-pad .m-vibe-head p{margin-top:5px;font-size:12px}
+
+  /* ---------- ready-made walls: one sliding row ---------- */
+  .wall-setups-head{margin-bottom:8px!important}
+  .wall-setups-head h2{font-size:clamp(24px,7.4vw,30px)!important}
+  .wall-setups-head p{font-size:12px!important;line-height:1.4!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0!important}
+  .wall-setup-nav{margin-bottom:4px!important}
+  .wall-setup-arrow{width:30px!important;height:30px!important;font-size:18px!important}
+  #wallSetupGrid.wall-setup-grid{grid-template-rows:none!important;grid-auto-columns:calc((100% - 20px) / 2.4)!important;padding-bottom:6px!important}
+  .wall-setup-info strong{font-size:13px!important;line-height:1.1!important}
+  .wall-setup-price b{font-size:15px!important}
+
+  /* ---------- build your wall ---------- */
+  #build-wall .wall-builder-copy h2{font-size:clamp(25px,7.6vw,31px)!important}
+  #build-wall .wall-builder-description{font-size:13px!important;line-height:1.4!important;margin:4px 0 10px!important}
+  #build-wall .wall-builder-description .wb-more{display:none}
+  #build-wall .wall-layout-hint{margin:0 0 6px!important;font-size:9px!important}
+  #build-wall .wall-layout-picker{padding:2px 8px 8px 2px!important;gap:8px!important}
+  #build-wall .wall-layout-card{flex:0 0 116px!important}
+  #build-wall .wall-layout-art{height:70px!important}
+  #build-wall .wall-layout-info{padding:6px 8px 7px!important;gap:1px!important}
+  #build-wall .wall-layout-info strong{font-size:12px!important;line-height:1.15!important}
+  #build-wall .wall-layout-info small{font-size:8px!important}
+  #build-wall .wall-layout-price b{font-size:14px!important}
+  #build-wall .wall-layout-price s{font-size:9px!important}
+  #build-wall .wall-layout-info em{display:none!important}
+  #build-wall .wall-free-ship{font-size:7px!important;margin-top:2px!important}
+  #build-wall .wall-pinterest-tip{display:none!important}
+  #build-wall .wall-rights-note{font-size:9.5px!important;line-height:1.35!important;margin:4px 0 10px!important;color:#666}
+  #build-wall .wall-builder-copy{margin-bottom:0!important}
+
+  .wall-builder-panel .wall-builder-head{padding:7px 12px!important;font-size:10.5px}
+  .wall-builder-panel .wall-builder-head strong{font-size:18px!important}
+  .wall-builder-panel .wall-spec{padding:4px 12px!important;font-size:10px!important}
+  .wall-builder-panel .wall-ideas{padding:6px 12px 7px!important}
+  .wall-builder-panel .wall-ideas > p{display:none!important}
+  .wall-builder-panel .wall-ideas-row{align-items:center}
+  .wall-builder-panel .wall-ideas-row::before{content:'QUICK FILL';flex:none;align-self:center;font:800 8.5px/1.1 var(--sans,Arial,sans-serif);letter-spacing:.1em;color:#0c0c0c;width:38px;white-space:normal}
+  .wall-builder-panel .wall-ideas-row{padding-bottom:2px!important}
+  .wall-builder-panel .wall-actions{padding:8px 12px!important;gap:6px!important}
+  .wall-builder-panel .wall-bulk-upload{padding:10px 12px!important;min-height:0!important}
+  .wall-builder-panel .wall-bulk-upload span{font-size:13px!important}
+  .wall-builder-panel .wall-bulk-upload small{display:none!important}
+  .wall-builder-panel .wall-builder-total{flex-direction:row!important;align-items:center!important;gap:10px!important;padding:10px 12px!important}
+  .wall-builder-panel .wall-builder-total > div{flex:1;min-width:0}
+  .wall-builder-panel .wall-builder-total small{font-size:8.5px!important}
+  .wall-builder-panel .wall-builder-total strong{font-size:24px!important;line-height:1.05!important}
+  .wall-builder-panel .wall-builder-total s{font-size:11px!important}
+  .wall-builder-panel #wallHint{display:block;font-size:9.5px!important;line-height:1.3!important;margin-top:2px}
+  .wall-builder-panel .wall-builder-total .button{width:auto!important;flex:0 0 auto;min-height:46px!important;padding:0 14px!important;font-size:10.5px!important;gap:8px!important}
+
+  /* ---------- pick your obsession (categories): two per view ---------- */
+  .category-slider-track .category-tile{flex:0 0 calc((100% - 46px) / 2.15)!important;min-height:0!important;padding:8px!important}
+  .category-slider-track.category-grid{padding:0 14px 6px!important;gap:10px!important;scroll-padding-left:14px!important}
+  .category-art{height:150px!important;padding:6px!important}
+  .category-art img{box-shadow:4px 4px 0 rgba(0,0,0,.14)!important}
+  .category-number{transform:scale(.75);transform-origin:top left}
+  .category-info strong{font-size:15px!important;line-height:1.1!important}
+  .category-info small,.category-info p{font-size:10px!important;line-height:1.3!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .category-carousel-arrow{width:30px!important;height:30px!important}
+  .category-slider-meta{margin-top:6px!important}
+
+  /* ---------- the wall drop: 2 × 2 ---------- */
+  #offerGrid.offer-grid{grid-template-columns:1fr 1fr!important;gap:8px!important}
+  .offer-card{min-height:0!important;padding:12px!important;gap:4px!important}
+  .offer-card .size{font-size:30px!important;line-height:1!important}
+  .offer-card .price{font-size:10.5px!important}
+  .offer-card strong{font-size:14.5px!important;line-height:1.15!important}
+  .offer-card small{display:none!important}
+
+  /* ---------- polaroids ---------- */
+  .polaroid-builder-copy{margin-bottom:14px!important}
+  .polaroid-builder-description{font-size:12.5px!important;line-height:1.45!important;margin:0 0 10px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .polaroid-price-cards{grid-template-columns:1fr 1fr!important;gap:8px!important}
+  .polaroid-price-cards article{min-height:0!important;padding:10px 12px!important}
+  .polaroid-price-cards article{min-width:0}
+  .polaroid-price-cards article span{font-size:9px!important}
+  .polaroid-price-cards article strong{font-size:12px!important;line-height:1.15!important;margin:2px 0!important}
+  .polaroid-price-cards article b{font-size:30px!important;line-height:1!important}
+  .polaroid-price-cards small{font-size:6.5px!important;padding:3px 5px!important;right:8px!important;top:8px!important}
+  #custom-polaroid > *{min-width:0}
+  .polaroid-pricing-note{font-size:9.5px!important;margin:8px 0 0!important}
+  .polaroid-builder-panel{padding:12px!important}
+  .polaroid-upload-button{padding:14px 12px!important;min-height:0!important}
+  .polaroid-sample-stage{padding:6px!important;min-height:0!important}
+  .polaroid-retro-sample{max-height:170px!important;width:100%!important;object-fit:cover!important}
+  .sample-polaroid-copy strong{font-size:11px!important}
+  .sample-polaroid-copy span{font-size:9.5px!important}
+  .polaroid-builder-total{flex-direction:row!important;align-items:center!important;gap:10px!important;padding-top:10px!important;display:flex!important}
+  .polaroid-builder-total > div{flex:1;min-width:0}
+  .polaroid-builder-total strong{font-size:24px!important}
+  .polaroid-builder-total .button{width:auto!important;flex:0 0 auto;min-height:46px!important;padding:0 14px!important;font-size:10.5px!important}
+
+  /* ---------- fan favourites (products) ---------- */
+  .shop-toolbar{margin-bottom:10px!important}
+  .home-product-card .product-meta{padding-top:8px!important}
+  .home-product-card .product-meta h3{font-size:14px!important;line-height:1.15!important}
+  .home-product-card .product-card-description{display:none!important}
+  .home-product-card .home-product-bottom{padding-top:6px!important}
+  .shop .product-grid{gap:16px 10px!important}
+  .home-products-cta{margin-top:14px!important}
+
+  /* ---------- you imagine it ---------- */
+  #customDescription{font-size:12.5px!important;line-height:1.45!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 10px!important}
+  .custom-points{margin-bottom:10px!important}
+  .custom-stage{min-height:0!important;height:200px!important;margin-top:14px!important}
+  .custom-stage .custom-grid{zoom:.6}
+  .custom-stage .custom-poster,.custom-stage .custom-sticker{zoom:.6}
+
+  /* ---------- full reviews ---------- */
+  .reviews-heading{margin-bottom:12px!important}
+  .review-summary{display:flex!important;align-items:baseline;gap:8px;margin-top:4px!important;min-height:0!important}
+  .review-summary strong{font-size:22px!important}
+  .review-card{padding:12px!important}
+  .review-product-gallery,.review-product-gallery.single .review-product-photo{max-height:210px}
+  .review-product-gallery.single .review-product-photo{aspect-ratio:auto!important;height:210px}
+  .review-product-photo img{width:100%;height:100%;object-fit:cover}
+  .review-copy{font-size:12.5px!important;line-height:1.45!important;margin:8px 0!important}
+  .reviews-footer{margin-top:10px!important}
+
+  /* ---------- not your average poster ---------- */
+  #about-preview .why-heading{padding-bottom:10px!important}
+  #about-preview article{padding:14px 16px!important;min-height:0!important}
+  #about-preview article h3{font-size:17px!important;line-height:1.1!important;margin:4px 0 4px!important}
+  #about-preview article p{font-size:12px!important;line-height:1.4!important;margin:0!important}
+
+  /* ---------- story ---------- */
+  #story .story-visual{display:none!important}
+  #story .story-copy{min-height:0!important;padding:22px 18px!important}
+  #aboutBody{font-size:13px!important;line-height:1.5!important;margin:6px 0 10px!important}
+
+  /* ---------- FAQ ---------- */
+  .faq summary{padding:13px 0!important;font-size:13px!important}
+  .faq details p{font-size:12.5px!important;line-height:1.45!important}
+}
