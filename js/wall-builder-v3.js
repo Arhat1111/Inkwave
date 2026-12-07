@@ -172,6 +172,13 @@
       .sort((a, b) => counts[b] - counts[a])
       .map(id => { const c = cats.find(x => x.id === id) || {}; return { id, name: c.name || (typeof categoryName === 'function' ? categoryName(id) : id), image: c.image || '' }; });
   }
+  function themesFor(need) {
+    const counts = {};
+    catalog().forEach(p => { if (p && p.category && p.image) counts[p.category] = (counts[p.category] || 0) + 1; });
+    const cats = (typeof siteData !== 'undefined' && Array.isArray(siteData?.categories)) ? siteData.categories : [];
+    return Object.keys(counts).filter(c => counts[c] >= need).sort((a, b) => counts[b] - counts[a])
+      .map(id => { const c = cats.find(x => x.id === id) || {}; return { id, name: c.name || (typeof categoryName === 'function' ? categoryName(id) : id) }; });
+  }
   function renderIdeas() {
     const box = q('#wallIdeas'); if (!box) return;
     const list = themes();
@@ -254,6 +261,124 @@
     return true;
   }
 
+
+  // ---------- Card animation: frames start blank, posters pop in one by one ----------
+  const motionOK = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const anims = new Map();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
+    const a = anims.get(e.target); if (!a) return;
+    a.visible = e.isIntersecting; if (a.visible) a.kick();
+  }), { threshold: 0.3 }) : null;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) anims.forEach(a => a.kick()); });
+  function sweepAnims() { anims.forEach((a, el) => { if (!el.isConnected) { io && io.unobserve(el); anims.delete(el); } }); }
+  // host: element containing a .wall-mock built for layout l. sets: [{ label, images[] }]
+  function animateCard(host, l, sets, opts = {}) {
+    sweepAnims();
+    const mock = host.querySelector('.wall-mock');
+    if (!motionOK || !mock || !sets.length) return;
+    const spots = [...mock.querySelectorAll('.wm-spot')];
+    if (spots.length !== l.spots.length) return;
+    // Big split first, then outward from the centre of the wall.
+    const order = l.spots.map((s, i) => ({ i, d: (s.split ? -1e3 : 0) + Math.hypot(s.x + s.bw / 2 - 50, s.y + s.bh / 2 - 50) })).sort((a, b) => a.d - b.d).map(o => o.i);
+    const pill = document.createElement('span'); pill.className = 'wm-pill'; pill.textContent = opts.pill || 'CHOOSE ANY POSTER';
+    const label = document.createElement('span'); label.className = 'wm-label';
+    mock.append(pill, label);
+    mock.classList.add('wm-anim', 'blank');
+    const st = { visible: !io, running: false, k: 0, first: true };
+    const alive = () => st.visible && !document.hidden && host.isConnected;
+    async function cycle() {
+      if (st.running) return;
+      st.running = true;
+      try {
+        while (alive()) {
+          const set = sets[st.k % sets.length];
+          spots.forEach((sp, i) => {
+            let im = sp.querySelector('img');
+            if (!im) { im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; sp.prepend(im); }
+            if (im.getAttribute('src') !== (set.images[i] || '')) im.src = set.images[i] || '';
+          });
+          if (st.first || sets.length === 1) {
+            mock.classList.add('blank'); label.classList.remove('on');
+            await sleep(opts.blank ?? 1200);
+            if (!alive()) break;
+          }
+          st.first = false;
+          await Promise.race([Promise.all(spots.map(sp => sp.querySelector('img').decode?.().catch(() => {}))), sleep(2500)]);
+          if (!alive()) break;
+          mock.classList.remove('blank');
+          const gap = Math.max(40, Math.min(110, 1100 / spots.length));
+          for (const i of order) { if (!alive()) break; spots[i].classList.add('show'); await sleep(gap); }
+          if (!alive()) break;
+          if (set.label) { label.textContent = set.label; label.classList.add('on'); }
+          await sleep(opts.hold ?? 2800);
+          if (!alive()) break;
+          // Clear the wall before the next round.
+          label.classList.remove('on');
+          for (const i of order.slice().reverse()) { spots[i].classList.remove('show'); await sleep(12); }
+          await sleep(320);
+          st.k++;
+        }
+      } finally {
+        st.running = false;
+        if (!host.isConnected) anims.delete(host);
+        else if (!alive()) { // paused off-screen: show the finished wall, not a half-filled one
+          spots.forEach(sp => sp.classList.add('show')); mock.classList.remove('blank'); st.first = true;
+        }
+      }
+    }
+    st.kick = () => { if (alive()) cycle(); };
+    anims.set(host, st);
+    if (io) io.observe(host); else cycle();
+  }
+  // Layout cards in "Build your wall": cycle through the strongest poster collections.
+  function animateLayoutCards() {
+    if (!motionOK) return;
+    const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 260) : p.image) || '';
+    document.querySelectorAll('.wall-layout-card[data-wall-layout]').forEach(card => {
+      const l = layouts.find(k => k.id === card.dataset.wallLayout); if (!l) return;
+      const art = card.querySelector('.wall-layout-art'); if (!art || art.dataset.anim === '1') return;
+      const n = l.spots.length;
+      const sets = themesFor(n).slice(0, 3).map(t => {
+        const list = themeProducts(t.id).filter(p => p.image).slice(0, n);
+        return list.length === n ? { label: `● ${String(t.name).toUpperCase()} WALL`, images: list.map(img) } : null;
+      }).filter(Boolean);
+      if (!sets.length) return;
+      const fit = l.aspect >= 1.33 ? 'width:100%' : `width:${(l.aspect / 1.33 * 100).toFixed(1)}%`;
+      art.dataset.anim = '1';
+      art.classList.add('anim');
+      art.innerHTML = `<span class="wall-setup-fit" style="${fit}">${window.inkwaveWallMock(l, sets[0].images)}</span>`;
+      animateCard(art, l, sets, { pill: 'CHOOSE ANY POSTER', blank: 1300, hold: 2600 });
+    });
+  }
+
+  // ---------- Landing section: category chips + animated wall ----------
+  function renderHero() {
+    const chips = q('#heroChips');
+    const cats = (typeof siteData !== 'undefined' && Array.isArray(siteData?.categories)) ? siteData.categories : [];
+    if (chips && cats.length && !chips.dataset.done) {
+      chips.dataset.done = '1';
+      const thumb = c => c.image ? `<img src="${escapeHTML(typeof optimizedImageUrl === 'function' ? optimizedImageUrl(c.image, 120) : c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+      const links = cats.slice(0, 12).map(c => `<a class="hero2-chip" href="products.html?category=${encodeURIComponent(c.id)}">${thumb(c)}${escapeHTML(c.name || c.id)}</a>`).join('');
+      chips.querySelector('.hero2-chip-custom')?.insertAdjacentHTML('afterend', links);
+    }
+    const host = q('#heroWall');
+    if (!host || host.dataset.anim === '1' || !motionOK) return;
+    const l = layouts.find(k => k.id === 'hero'); if (!l) return;
+    const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 300) : p.image) || '';
+    const n = l.spots.length;
+    const sets = themesFor(n).slice(0, 4).map(t => {
+      const list = themeProducts(t.id).filter(p => p.image).slice(0, n);
+      return list.length === n ? { label: `● ${String(t.name).toUpperCase()} WALL`, images: list.map(img) } : null;
+    }).filter(Boolean);
+    if (!sets.length) return;                 // keep the room photo until posters are available
+    host.dataset.anim = '1';
+    const box = window.matchMedia && matchMedia('(min-width:761px)').matches ? 1.1 : 1.18;
+    const fit = l.aspect >= box ? 'width:100%' : `width:${(l.aspect / box * 100).toFixed(1)}%`;
+    host.innerHTML = `<span class="wall-setup-fit" style="${fit}">${window.inkwaveWallMock(l, sets[0].images)}</span>`;
+    animateCard(host, l, sets, { pill: 'CHOOSE ANY POSTER', blank: 900, hold: 2800 });
+  }
+
   // ---------- Ready-made wall setups (curated in the admin panel) ----------
   // siteData.settings.wallSetups = [{ id, name, tagline, layout, active, spots: [productId…] }]
   const setupMediaAsked = new Set();
@@ -289,6 +414,8 @@
     if (!sec || !grid) return;
     const list = setupList();
     sec.hidden = !list.length;
+    const hb = q('#heroWallsButton');
+    if (hb) { hb.href = list.length ? '#wall-setups' : '#build-wall'; hb.textContent = list.length ? 'SHOP WALLS' : 'BUILD A WALL'; }
     if (!list.length) return;
     const missing = list.flatMap(x => x.items).filter(p => !p.own && !p.image && !setupMediaAsked.has(p.id));
     if (missing.length && typeof hydrateProductMedia === 'function') {
@@ -310,6 +437,11 @@
         <span class="wall-setup-cta">GET THIS WALL →</span>
       </span></button>`).join('');
     requestAnimationFrame(setupSliderState);
+    grid.querySelectorAll('.wall-setup-card').forEach(card => {
+      const x = list.find(k => String(k.id) === card.dataset.wallSetup);
+      const art = card.querySelector('.wall-setup-art');
+      if (x && art) animateCard(art, x.l, [{ label: '✎ SWAP ANY POSTER', images: x.items.map(img) }], { pill: 'READY-MADE WALL', blank: 700, hold: 3400 });
+    });
   }
   // Slider arrows + progress for the ready-made row
   function setupSliderState() {
@@ -475,6 +607,7 @@
         <em>${escapeHTML(l.tag)}</em>${l.price >= freeAt() ? '<i class="wall-free-ship">FREE DELIVERY</i>' : ''}</span>
       </button>`;
     }).join('');
+    animateLayoutCards();
   }
 
   function render() {
@@ -658,11 +791,11 @@
   function init() {
     if (!q('#wallCanvas')) return;
     wall.spots = Array(layout().spots.length).fill(null);
-    renderPicker(); render(); bind(); renderIdeas(); renderSetups();
+    renderPicker(); render(); bind(); renderIdeas(); renderSetups(); renderHero();
     // The catalog loads after this script; show ready-made walls once it arrives.
     let last = '', tries = 0;
     const sig = () => `${catalog().length}|${JSON.stringify((typeof siteData !== 'undefined' && siteData?.settings?.wallSetups) || [])}`;
-    const t = setInterval(() => { const n = sig(); if (n !== last) { last = n; renderIdeas(); renderSetups(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; } if (++tries > 40) clearInterval(t); }, 750);
+    const t = setInterval(() => { const n = sig(); if (n !== last) { last = n; renderIdeas(); renderSetups(); animateLayoutCards(); renderHero(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; } if (++tries > 40) clearInterval(t); }, 750);
     routeWall();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -283,3 +283,6 @@ html.wall-page-open,html.wall-page-open body{overflow:hidden}
 }
 /* Toast messages must never block taps underneath (e.g. the sticky add-to-bag bar) */
 .toast{pointer-events:none}
+/* Animated layout cards */
+.wall-layout-art.anim{display:flex;align-items:center;justify-content:center;background:#e9e4dc}
+.wall-layout-art.anim .wall-setup-fit{display:block}
