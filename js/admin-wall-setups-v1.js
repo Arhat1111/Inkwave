@@ -56,12 +56,13 @@
   async function blobToDataUrl(blob) {
     return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
   }
-  async function saveOwnImage(blob) {
+  async function saveOwnImage(blob, photo = false) {
     if (!fb()?.saveWallMedia || !fb()?.compressImageDataUrl) throw new Error('Firebase is not ready yet. Wait a moment and try again.');
     if (!String(blob.type || '').startsWith('image/')) throw new Error('Choose a JPG, PNG or WebP image.');
     if (blob.size > 25 * 1024 * 1024) throw new Error('Image must be under 25 MB.');
-    // Big enough to print well, small enough for one Firestore document.
-    const data = await fb().compressImageDataUrl(await blobToDataUrl(blob), { maxChars: 900000, maxWidth: 2600, maxHeight: 2600 });
+    // Web size only (print files come from the owner's computer). Product photos get a little more room.
+    const t = (window.INKWAVE_IMAGE_TARGET || {})[photo ? 'wallPhoto' : 'wall'] || (photo ? { maxChars: 240000, maxWidth: 1400, maxHeight: 1400 } : { maxChars: 110000, maxWidth: 700, maxHeight: 1000 });
+    const data = await fb().compressImageDataUrl(await blobToDataUrl(blob), t);
     const id = `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
     await fb().saveWallMedia(id, data);
     own.set(id, data);
@@ -108,7 +109,7 @@
     try {
       await busyLabel(label, 'UPLOADING…', async tick => {
         x.gallery = Array.isArray(x.gallery) ? x.gallery : [];
-        for (let i = 0; i < files.length; i++) { tick(`UPLOADING ${i + 1}/${files.length}…`); x.gallery.push(await saveOwnImage(files[i])); }
+        for (let i = 0; i < files.length; i++) { tick(`UPLOADING ${i + 1}/${files.length}…`); x.gallery.push(await saveOwnImage(files[i], true)); }
       });
       say('Photos saved. Press Save all changes to publish them.');
     } catch (err) { alert(err.message || 'That photo could not be saved.'); }
@@ -139,7 +140,7 @@
         layout: 'diamond', active: true, spots: [], gallery: [] };
       fit(x);
       for (let i = 0; i < l.spots.length; i++) { btn.textContent = `Uploading poster ${i + 1}/${l.spots.length}…`; x.spots[i] = await saveOwnImage(await get(`assets/walls/diamond/${String(i + 1).padStart(2, '0')}.webp`)); }
-      for (const [k, f] of [['1', 'diamond.webp'], ['2', 'diamond-sizes.webp']]) { btn.textContent = `Uploading photo ${k}/2…`; x.gallery.push(await saveOwnImage(await get(`assets/walls/${f}`))); }
+      for (const [k, f] of [['1', 'diamond.webp'], ['2', 'diamond-sizes.webp']]) { btn.textContent = `Uploading photo ${k}/2…`; x.gallery.push(await saveOwnImage(await get(`assets/walls/${f}`), true)); }
       list.unshift(x); openId = x.id;
       say('Diamond wall added. Press Save all changes to put it on the website.');
     } catch (err) { alert(err.message || 'The Diamond wall could not be added.'); }

@@ -117,3 +117,9 @@
 .ws-gallery-add.busy,.ws-bulk.busy{opacity:.6;pointer-events:none}
 .ws-bulk{width:100%;margin:8px 0 2px}
 .ws-bulk-note{font-size:12px;color:#666;margin:0 0 8px}
+.img-compress{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid #111;background:#f3f9c6;padding:14px 16px;margin:0 0 18px}
+.img-compress div{display:flex;flex-direction:column;gap:4px}
+.img-compress span{font-size:13px;color:#444}
+.img-compress small{font-size:12px;font-weight:700;color:#1a7f37}
+.img-compress button{white-space:nowrap}
+.img-compress button:disabled{opacity:.6}
