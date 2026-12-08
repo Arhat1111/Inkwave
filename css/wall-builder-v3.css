@@ -286,3 +286,22 @@ html.wall-page-open,html.wall-page-open body{overflow:hidden}
 /* Animated layout cards */
 .wall-layout-art.anim{display:flex;align-items:center;justify-content:center;background:#e9e4dc}
 .wall-layout-art.anim .wall-setup-fit{display:block}
+
+/* Built-in ready-made walls: card photo + product-photo slider on the wall page */
+.wall-setup-photo{display:block;width:100%;height:100%}
+.wall-setup-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.wall-page-gallery{position:relative;margin:0 0 14px;border:1px solid #111;background:#e9e4dc;overflow:hidden}
+.wall-page-gallery[hidden]{display:none}
+.wpg-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline:none}
+.wpg-track::-webkit-scrollbar{display:none}
+.wpg-slide{flex:0 0 100%;margin:0;scroll-snap-align:start;aspect-ratio:1/1}
+.wpg-slide img{display:block;width:100%;height:100%;object-fit:cover}
+.wpg-arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border:1px solid #111;border-radius:50%;background:#fff;color:#111;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.wpg-arrow.prev{left:10px}.wpg-arrow.next{right:10px}
+.wpg-arrow:disabled{opacity:0;pointer-events:none}
+.wpg-dots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:7px}
+.wpg-dots button{width:8px;height:8px;padding:0;border:1px solid #111;border-radius:50%;background:#fff;cursor:pointer}
+.wpg-dots button.on{background:#111;width:22px;border-radius:5px}
+.wpg-count{position:absolute;top:10px;right:10px;padding:3px 8px;border-radius:20px;background:#111;color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em}
+@media (max-width:760px){.wpg-arrow{display:none}}
+.wall-page-editor:has(.wall-page-gallery:not([hidden])){position:static}

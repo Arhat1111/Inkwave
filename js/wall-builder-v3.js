@@ -393,11 +393,31 @@
     fbs.loadWallMedia(need).then(m => { Object.entries(m).forEach(([k, v]) => v && wallImgs.set(k, v)); renderSetups(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; })
       .catch(() => need.forEach(id => wallImgAsked.delete(id)));
   }
+  // Built-in ready-made walls: shipped with the site, no admin setup needed.
+  // gallery = product photos shown on the wall page (swipe through them); posters = print files, in spot order.
+  const BUILTIN_SETUPS = [{
+    id: 'inkwave-diamond', builtin: true, layout: 'diamond', name: 'The InkWave Diamond',
+    tagline: '25 A5 prints in a bold diamond',
+    description: 'Our signature diamond wall: 25 InkWave A5 prints in black, cream, lime and orange, arranged in a 1-2-3-4-5-4-3-2-1 diamond. Every neighbour is a different design, and dark and light prints alternate so the wall reads clean from across the room. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.',
+    gallery: [
+      { src: 'assets/walls/diamond.webp', alt: 'The InkWave Diamond wall: 25 A5 posters hung in a diamond' },
+      { src: 'assets/walls/diamond-sizes.webp', alt: 'The InkWave Diamond wall with every poster marked A5' }
+    ],
+    posters: Array.from({ length: 25 }, (_, i) => `assets/walls/diamond/${String(i + 1).padStart(2, '0')}.webp`)
+  }];
+  function builtinSetups() {
+    return BUILTIN_SETUPS.map(x => {
+      const l = layouts.find(k => k.id === x.layout);
+      if (!l || x.posters.length !== l.spots.length) return null;
+      const items = x.posters.map((src, i) => ({ id: `${x.id}-${i + 1}`, name: `${x.name} · ${i + 1}`, image: src, category: null, own: true }));
+      return { ...x, l, items };
+    }).filter(Boolean);
+  }
   function setupList() {
     const raw = (typeof siteData !== 'undefined' && Array.isArray(siteData?.settings?.wallSetups)) ? siteData.settings.wallSetups : [];
     loadWallImgs(raw);
     const byId = new Map(catalog().map(p => [String(p.id), p]));
-    return raw.filter(x => x && x.active !== false).map(x => {
+    return builtinSetups().concat(raw.filter(x => x && x.active !== false).map(x => {
       const l = layouts.find(k => k.id === x.layout);
       if (!l) return null;
       const items = l.spots.map((_, i) => {
@@ -407,7 +427,12 @@
       });
       if (items.some(p => !p)) return null;            // incomplete setups stay hidden
       return { ...x, l, items };
-    }).filter(Boolean);
+    }).filter(Boolean));
+  }
+  // Card art: a built-in wall shows its photo; the others draw the layout with their posters.
+  function setupArt(x, img, fitStyle) {
+    if (x.gallery && x.gallery.length) return `<span class="wall-setup-photo"><img src="${escapeHTML(x.gallery[0].src)}" alt="${escapeHTML(x.gallery[0].alt || '')}" loading="lazy" decoding="async"></span>`;
+    return `<span class="wall-setup-fit" style="${fitStyle(x.l)}">${window.inkwaveWallMock(x.l, x.items.map(img))}</span>`;
   }
   function renderSetups() {
     const sec = q('#wall-setups'), grid = q('#wallSetupGrid');
@@ -428,7 +453,7 @@
     grid.classList.toggle('few', list.length <= 3);
     const count = q('#wallSetupCount'); if (count) count.textContent = `${list.length} WALL${list.length === 1 ? '' : 'S'}`;
     grid.innerHTML = list.map(x => `<button type="button" class="wall-setup-card" data-wall-setup="${escapeHTML(x.id)}" aria-label="${escapeHTML(x.name || x.l.name)}, ${formatINR(x.l.price)}. Open in the wall builder">
-      <span class="wall-setup-art"><span class="wall-setup-fit" style="${fitStyle(x.l)}">${window.inkwaveWallMock(x.l, x.items.map(img))}</span></span>
+      <span class="wall-setup-art">${setupArt(x, img, fitStyle)}</span>
       <span class="wall-setup-info">
         <strong>${escapeHTML(x.name || x.l.name)}</strong>
         ${x.tagline ? `<span class="wall-setup-tag">${escapeHTML(x.tagline)}</span>` : ''}
@@ -440,7 +465,7 @@
     grid.querySelectorAll('.wall-setup-card').forEach(card => {
       const x = list.find(k => String(k.id) === card.dataset.wallSetup);
       const art = card.querySelector('.wall-setup-art');
-      if (x && art) animateCard(art, x.l, [{ label: '✎ SWAP ANY POSTER', images: x.items.map(img) }], { pill: 'READY-MADE WALL', blank: 700, hold: 3400 });
+      if (x && art && !x.gallery) animateCard(art, x.l, [{ label: '✎ SWAP ANY POSTER', images: x.items.map(img) }], { pill: 'READY-MADE WALL', blank: 700, hold: 3400 });
     });
   }
   // Slider arrows + progress for the ready-made row
@@ -482,15 +507,39 @@
   function setupCardHTML(x, img) {
     const fitStyle = l => l.aspect >= 1.25 ? 'width:100%' : `width:${(l.aspect / 1.25 * 100).toFixed(1)}%`;
     return `<button type="button" class="wall-setup-card" data-wall-setup="${escapeHTML(x.id)}" aria-label="${escapeHTML(x.name || x.l.name)}, ${formatINR(x.l.price)}">
-      <span class="wall-setup-art"><span class="wall-setup-fit" style="${fitStyle(x.l)}">${window.inkwaveWallMock(x.l, x.items.map(img))}</span></span>
+      <span class="wall-setup-art">${setupArt(x, img, fitStyle)}</span>
       <span class="wall-setup-info"><strong>${escapeHTML(x.name || x.l.name)}</strong>
         <small>${escapeHTML(x.l.name.replace(/ Wall$/, ''))} · ${x.l.posters} posters</small>
         <span class="wall-setup-price"><b>${formatINR(x.l.price)}</b><s>${formatINR(x.l.separate)}</s>${x.l.price >= freeAt() ? '<i>FREE DELIVERY</i>' : ''}</span>
         <span class="wall-setup-cta">VIEW WALL →</span></span></button>`;
   }
+  function renderGallery(list) {
+    const box = q('#wallPageGallery'); if (!box) return;
+    box.hidden = !(list && list.length);
+    if (box.hidden) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="wpg-track" tabindex="0" aria-label="Product photos">${list.map((g, i) => `<figure class="wpg-slide"><img src="${escapeHTML(g.src)}" alt="${escapeHTML(g.alt || '')}" ${i ? 'loading="lazy"' : ''} decoding="async"></figure>`).join('')}</div>
+      ${list.length > 1 ? `<button type="button" class="wpg-arrow prev" data-wpg="-1" aria-label="Previous photo">‹</button><button type="button" class="wpg-arrow next" data-wpg="1" aria-label="Next photo">›</button>
+      <div class="wpg-dots">${list.map((_, i) => `<button type="button" class="${i ? '' : 'on'}" data-wpg-dot="${i}" aria-label="Photo ${i + 1} of ${list.length}"></button>`).join('')}</div>
+      <span class="wpg-count">1 / ${list.length}</span>` : ''}`;
+    const track = box.querySelector('.wpg-track');
+    const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const go = i => track.scrollTo({ left: Math.max(0, Math.min(list.length - 1, i)) * track.clientWidth, behavior: 'smooth' });
+    const sync = () => {
+      const i = at();
+      box.querySelectorAll('[data-wpg-dot]').forEach((d, k) => d.classList.toggle('on', k === i));
+      const c = box.querySelector('.wpg-count'); if (c) c.textContent = `${i + 1} / ${list.length}`;
+      box.querySelectorAll('[data-wpg]').forEach(b => { b.disabled = (b.dataset.wpg === '-1' ? i <= 0 : i >= list.length - 1); });
+    };
+    track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
+    track.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { e.preventDefault(); go(at() + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(at() - 1); } });
+    box.querySelectorAll('[data-wpg]').forEach(b => b.addEventListener('click', () => go(at() + Number(b.dataset.wpg))));
+    box.querySelectorAll('[data-wpg-dot]').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.wpgDot))));
+    sync();
+  }
   function renderWallPage(x) {
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
+    renderGallery(x.gallery);
     q('#wallPageCrumbMid').textContent = 'Ready-made walls';
     q('#wallPageStickyLabel').textContent = 'READY-MADE WALL';
     q('#wallPageSimilarKicker').textContent = 'KEEP BROWSING';
@@ -565,7 +614,7 @@
   }
   // Layout page (#layout/<id>): opens the customer's own build in that layout.
   function openLayoutPage(id) {
-    const l = layouts.find(k => k.id === id);
+    const l = layouts.find(k => k.id === id && !k.readyOnly);
     if (!l) return false;
     if (pageState.open && pageState.mode === 'setup') restoreSnapshot();
     if (!showPage('layout')) return false;
@@ -645,6 +694,7 @@
   }
   function renderLayoutPage(l) {
     const x = { l }, free = l.price >= freeAt();
+    renderGallery(null);
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     q('#wallPageCrumbMid').textContent = 'Build your wall';
     q('#wallPageCrumb').textContent = l.name;
@@ -668,7 +718,7 @@
     q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul>${l.spots.some(s => s.split) ? '<p>Big centre prints arrive as numbered A3 pieces. Lay them out in order and they join edge to edge into one picture.</p>' : ''}`;
     q('#wallPageHang').textContent = `The finished wall covers about ${l.feet}. Start with the ${l.spots.some(s => s.split) ? 'centre print' : 'biggest print'} at eye level, then place the rest around it, leaving 2–3 cm gaps as shown. Double-sided tape or glue dots work well on painted walls.`;
     q('#wallPageSizeNow').textContent = `· ${l.name.toUpperCase()}`;
-    q('#wallPageSizesRow').innerHTML = layouts.map(k => `<button type="button" class="wp-size${k.id === l.id ? ' on' : ''}" data-layout-go="${k.id}" aria-pressed="${k.id === l.id}"><img src="${k.card}" alt="" loading="lazy" decoding="async"><span><b>${escapeHTML(k.name)}</b><small>${k.posters} posters</small><em>${formatINR(k.price)}</em></span></button>`).join('');
+    q('#wallPageSizesRow').innerHTML = layouts.filter(k => !k.readyOnly).map(k => `<button type="button" class="wp-size${k.id === l.id ? ' on' : ''}" data-layout-go="${k.id}" aria-pressed="${k.id === l.id}"><img src="${k.card}" alt="" loading="lazy" decoding="async"><span><b>${escapeHTML(k.name)}</b><small>${k.posters} posters</small><em>${formatINR(k.price)}</em></span></button>`).join('');
     const row = q('#wallPageSizesRow'), on = row && row.querySelector('.wp-size.on'); if (on) requestAnimationFrame(() => { row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); });
     q('#wallPagePosters').closest('.wall-page-section').hidden = true;
     // Ready-made walls built on this size first, then the rest.
@@ -703,7 +753,7 @@
   }
 
   function renderPicker() {
-    q('#wallLayoutPicker').innerHTML = layouts.map(l => {
+    q('#wallLayoutPicker').innerHTML = layouts.filter(l => !l.readyOnly).map(l => {
       const on = l.id === wall.layoutId;
       return `<button type="button" class="wall-layout-card ${on ? 'active' : ''}" data-wall-layout="${l.id}" aria-pressed="${on}">
         <span class="wall-layout-art"><img src="${l.card}" alt="${escapeHTML(l.name)} example" loading="lazy" decoding="async"></span>
