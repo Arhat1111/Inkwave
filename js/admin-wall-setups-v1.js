@@ -128,22 +128,53 @@
     } catch (err) { alert(err.message || 'That image could not be saved.'); }
     render();
   }
-  // One click: the InkWave Diamond wall with the print files and photos that ship with the site.
-  async function addDiamondStarter(btn) {
-    const list = store(), l = layouts().find(k => k.id === 'diamond');
+  // One-click starters: ready-made walls whose posters and photos ship with the site (assets/walls/<dir>/NN.webp).
+  const STARTERS = [
+    { layout: 'diamond', dir: 'diamond', name: 'The InkWave Diamond', tagline: '25 A5 prints in a bold diamond',
+      photos: ['diamond.webp', 'diamond-sizes.webp'],
+      description: 'Our signature diamond wall: 25 InkWave A5 prints in black, cream, lime and orange, arranged in a 1-2-3-4-5-4-3-2-1 diamond. Every neighbour is a different design, and dark and light prints alternate so the wall reads clean from across the room. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'collage', dir: 'collage', name: 'The InkWave Collage', tagline: 'A giant INKWAVE centrepiece with 39 prints around it',
+      photos: ['collage.webp', 'collage-sizes.webp'],
+      description: 'Our biggest statement wall: a giant INKWAVE banner printed across three A3 sheets, framed by 8 A4, 16 A5 and 15 A6 InkWave prints in black, cream, lime and orange. Built to cover the wall above a bed or desk, about 6.7 × 3.6 ft. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'splits', dir: 'splits', name: 'The InkWave Panorama', tagline: 'Three big split prints with four A5s',
+      photos: ['splits.webp', 'splits-sizes.webp'],
+      description: 'Three big InkWave split prints stacked into one bold panorama: a 5-piece A4 strip on top (105 × 29.7 cm), a giant 5-piece A3 INKWAVE banner in the middle (148.5 × 42 cm), and a 3-piece A4 print at the bottom (63 × 29.7 cm) flanked by four A5 posters. The split pieces arrive numbered and join edge to edge. Hang it as it is, or swap any print for your own photo before you order. The price stays the same.' },
+    { layout: 'corner', dir: 'corner', name: 'The InkWave Corner', tagline: '26 prints that wrap around a corner',
+      photos: ['corner.webp', 'corner-sizes.webp'],
+      description: 'A gallery wall that wraps around a corner: 3 A3, 7 A4, 12 A5 and 4 A6 InkWave prints in black, cream, lime and orange, staggered across both walls so the corner becomes the centre of the room. Add a few sketched stars in the gaps for the full look. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'staircase', dir: 'staircase', name: 'The InkWave Staircase', tagline: '21 A5 prints stepping across the wall',
+      photos: ['staircase.webp', 'staircase-sizes.webp'],
+      description: 'Twenty-one InkWave A5 prints in six columns that step down across the wall: 6, 5, 4, 3, 2 and 1 posters, each column starting half a poster lower than the last. Dark and light prints alternate so the steps read clearly, about 3.0 × 4.2 ft once it is up. Perfect beside a desk or shelf. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'cornergallery', dir: 'cornergallery', name: 'The InkWave Corner Gallery', tagline: '5 A3 and 13 A4 prints across a corner',
+      photos: ['cornergallery.webp', 'cornergallery-sizes.webp'],
+      description: 'Our boldest corner wall: 5 big A3 prints and 13 A4 prints in black, cream, lime and orange. Three A3s form a strong centre row framed by A4s above and below, with two more A3s and a column of A4s around the corner. About 5.5 × 3.5 ft across two walls. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'granddiamond', dir: 'granddiamond', name: 'The InkWave Grand Diamond', tagline: '52 A5 prints in a giant diamond across a corner',
+      photos: ['granddiamond.webp', 'granddiamond-sizes.webp'],
+      description: 'Our biggest wall: 52 InkWave A5 prints in eleven columns that rise to a peak at the corner and fall away on both walls, forming one giant diamond. Black, cream, lime and orange prints alternate so no two neighbours match. About 5.6 × 4.9 ft across two walls. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'grid', dir: 'grid', name: 'The InkWave Grid', tagline: '78 A5 prints in a 13 × 6 grid',
+      photos: ['grid.webp', 'grid-sizes.webp'],
+      description: 'A full wall of InkWave: 78 A5 prints in a clean 13 × 6 grid, about 6.6 × 4.3 ft. Black, cream, lime and orange prints alternate in a loose checkerboard so no two neighbours match. Made for the wall behind a sofa or bed. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'mix', dir: 'mix', name: 'The InkWave Mix', tagline: 'One A3 centrepiece with 12 A4s, portrait and landscape',
+      photos: ['mix.webp', 'mix-sizes.webp'],
+      description: 'A relaxed gallery wall built around one big A3 centrepiece, with 12 A4 prints around it: six portrait and six landscape, so the edges stay loose and interesting. Black, cream, lime and orange InkWave designs, about 3.4 × 2.6 ft. Great above a desk or sofa. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'cornerdiamond', dir: 'cornerdiamond', name: 'The InkWave Corner Diamond', tagline: '28 A5 prints in a diamond that wraps a corner',
+      photos: ['cornerdiamond.webp', 'cornerdiamond-sizes.webp'],
+      description: 'Twenty-eight InkWave A5 prints in rows of 4, 6, 8, 6 and 4, forming a diamond that folds neatly around a corner. Black, cream, lime and orange designs alternate so the shape stays crisp, about 4.5 × 3.9 ft across two walls. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' }
+  ];
+  const startersLeft = () => STARTERS.filter(st => layouts().some(l => l.id === st.layout) && !(store() || []).some(x => x.layout === st.layout));
+  async function addStarter(btn) {
+    const st = STARTERS.find(k => k.layout === btn.dataset.wsStarter), list = store(), l = st && layouts().find(k => k.id === st.layout);
     if (!list || !l || btn.disabled) return;
     btn.disabled = true;
     const get = async path => { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) throw new Error(`Could not load ${path}`); return r.blob(); };
     try {
-      const x = { id: `ws-${Date.now().toString(36)}`, name: 'The InkWave Diamond', tagline: '25 A5 prints in a bold diamond',
-        description: 'Our signature diamond wall: 25 InkWave A5 prints in black, cream, lime and orange, arranged in a 1-2-3-4-5-4-3-2-1 diamond. Every neighbour is a different design, and dark and light prints alternate so the wall reads clean from across the room. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.',
-        layout: 'diamond', active: true, spots: [], gallery: [] };
+      const x = { id: `ws-${Date.now().toString(36)}`, name: st.name, tagline: st.tagline, description: st.description, layout: st.layout, active: true, spots: [], gallery: [] };
       fit(x);
-      for (let i = 0; i < l.spots.length; i++) { btn.textContent = `Uploading poster ${i + 1}/${l.spots.length}…`; x.spots[i] = await saveOwnImage(await get(`assets/walls/diamond/${String(i + 1).padStart(2, '0')}.webp`)); }
-      for (const [k, f] of [['1', 'diamond.webp'], ['2', 'diamond-sizes.webp']]) { btn.textContent = `Uploading photo ${k}/2…`; x.gallery.push(await saveOwnImage(await get(`assets/walls/${f}`), true)); }
+      for (let i = 0; i < l.spots.length; i++) { btn.textContent = `Uploading poster ${i + 1}/${l.spots.length}…`; x.spots[i] = await saveOwnImage(await get(`assets/walls/${st.dir}/${String(i + 1).padStart(2, '0')}.webp`)); }
+      for (let k = 0; k < st.photos.length; k++) { btn.textContent = `Uploading photo ${k + 1}/${st.photos.length}…`; x.gallery.push(await saveOwnImage(await get(`assets/walls/${st.photos[k]}`), true)); }
       list.unshift(x); openId = x.id;
-      say('Diamond wall added. Press Save all changes to put it on the website.');
-    } catch (err) { alert(err.message || 'The Diamond wall could not be added.'); }
+      say(`${st.name} added. Press Save all changes to put it on the website.`);
+    } catch (err) { alert(err.message || 'The wall could not be added.'); }
     render();
   }
 
@@ -164,8 +195,8 @@
     if (!root || !list) return;
     if (!layouts().length) { root.innerHTML = '<p>Wall layouts did not load. Refresh the page.</p>'; return; }
     ensureOwn(); applyPrices();
-    const starter = !list.some(x => x.layout === 'diamond') && layouts().some(l => l.id === 'diamond')
-      ? `<div class="ws-starter"><div><strong>InkWave Diamond starter</strong><span>Adds the 25-poster A5 diamond wall with its 25 print files and 2 product photos, uploaded to Firebase for you. Check it, then press Save all changes.</span></div><button type="button" data-ws-starter>+ Add Diamond wall</button></div>` : '';
+    const starter = startersLeft().map(st => { const l = layouts().find(k => k.id === st.layout);
+      return `<div class="ws-starter"><div><strong>${esc(st.name)} starter</strong><span>Adds the ${l.posters}-print ${esc(l.name)} wall (${esc(l.short)}) with its posters and ${st.photos.length} product photos, uploaded to Firebase for you. Check it, then press Save all changes.</span></div><button type="button" data-ws-starter="${esc(st.layout)}">+ Add ${esc(st.name.replace(/^The InkWave /, ''))} wall</button></div>`; }).join('');
     root.innerHTML = pricesHTML() + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
       '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>');
   }
@@ -207,12 +238,12 @@
         <div class="ws-editor">
           <div class="ws-wall">${window.inkwaveWallMock(l, imgs, { spotAttr: 'ws-spot', numbers: true })}</div>
           <div class="ws-tools">
-            <p><b>Tap a frame</b> to choose a poster from your catalog, upload an image from your computer, or paste a Pinterest link. The big split frames print one image across several A3 sheets, so use landscape artwork there.</p>
+            <p><b>Tap a frame</b> to choose a poster from your catalog, upload an image from your computer, or paste a Pinterest link. The big split frames print one image across several sheets, so use landscape artwork there.</p>
             <div class="ws-fill"><select data-ws-fillcat>${cats.map(c => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join('')}</select><button type="button" data-ws-fill>Fill empty frames</button></div>
             <label class="ws-bulk">⬆ Upload posters for empty frames<input type="file" data-ws-bulk accept="image/png,image/jpeg,image/webp" multiple hidden></label>
             <p class="ws-bulk-note">Pick several files at once: they fill the empty frames in number order.</p>
             <button type="button" data-ws-clear>Clear all posters</button>
-            <ol class="ws-spot-list">${l.spots.map((s, k) => { const lab = spotLabel(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}"><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc A3 split` : s.size}</span><b>${lab ? esc(lab) : '— choose image —'}</b></button></li>`; }).join('')}</ol>
+            <ol class="ws-spot-list">${l.spots.map((s, k) => { const lab = spotLabel(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}"><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc ${s.size} split` : s.size}</span><b>${lab ? esc(lab) : '— choose image —'}</b></button></li>`; }).join('')}</ol>
           </div>
         </div>
       </div>` : ''}
@@ -236,12 +267,12 @@
     modal.hidden = false;
     modal.innerHTML = `<div class="ws-picker-backdrop" data-ws-close></div>
       <div class="ws-picker-card">${isOwn(x.spots[pick.spot]) ? '' : ''}
-        <div class="ws-picker-head"><strong>Frame ${pick.spot + 1} · ${s.split ? `${s.cols * s.rows}-piece A3 split` : s.size}</strong><button type="button" data-ws-close>×</button></div>
+        <div class="ws-picker-head"><strong>Frame ${pick.spot + 1} · ${s.split ? `${s.cols * s.rows}-piece ${s.size} split` : s.size}</strong><button type="button" data-ws-close>×</button></div>
         <div class="ws-picker-own">
           <label class="ws-own-upload">⬆ UPLOAD FROM COMPUTER<input type="file" id="wsOwnFile" accept="image/png,image/jpeg,image/webp" hidden></label>
           <form class="ws-own-pin" id="wsOwnPin"><input type="url" id="wsOwnPinInput" placeholder="…or paste a Pinterest link" inputmode="url"><button type="submit" id="wsOwnPinBtn">ADD FROM PINTEREST</button></form>
           <p class="ws-pick-error" id="wsPickError"></p>
-          ${s.split ? `<p class="ws-pick-tip">This frame prints one image across ${s.cols * s.rows} A3 sheets (${Math.round(s.w)} × ${Math.round(s.h)} cm), so upload a large, sharp, ${s.w > s.h ? 'landscape' : 'portrait'} image.</p>` : ''}
+          ${s.split ? `<p class="ws-pick-tip">This frame prints one image across ${s.cols * s.rows} ${s.size} sheets (${Math.round(s.w)} × ${Math.round(s.h)} cm), so upload a large, sharp, ${s.w > s.h ? 'landscape' : 'portrait'} image.</p>` : ''}
         </div>
         <div class="ws-picker-or"><span>OR PICK FROM YOUR CATALOG</span></div>
         <div class="ws-picker-filters"><input id="wsPickQuery" type="search" placeholder="Search posters by name or ID" value="${esc(pickQuery)}">
@@ -262,7 +293,7 @@
       say('New wall setup added. Choose its posters, then Save all changes.');
       return;
     }
-    if (t.closest('[data-ws-starter]')) { addDiamondStarter(t.closest('[data-ws-starter]')); return; }
+    if (t.closest('[data-ws-starter]')) { addStarter(t.closest('[data-ws-starter]')); return; }
     const gm = t.closest('[data-ws-gmove]');
     if (gm) { const x = setupById(gm), k = +gm.dataset.wsGmove; if (x && k > 0) { [x.gallery[k - 1], x.gallery[k]] = [x.gallery[k], x.gallery[k - 1]]; render(); } return; }
     const gd = t.closest('[data-ws-gdel]');

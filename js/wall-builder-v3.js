@@ -14,7 +14,8 @@
   const TARGET = {
     A3: { w: 1600, h: 2263, maxChars: 820000 },
     A4: { w: 1300, h: 1838, maxChars: 700000 },
-    A5: { w: 1000, h: 1414, maxChars: 480000 }
+    A5: { w: 1000, h: 1414, maxChars: 480000 },
+    A6: { w: 760, h: 1072, maxChars: 300000 }
   };
   const PREVIEW_PX = 900;
   // Same threshold the bag uses (admin setting), read at render time.
@@ -466,20 +467,20 @@
 
   // ---------- Ready-made wall product page (full-screen view, URL #wall/<id>) ----------
   const pageState = { open: false, id: null, snapshot: null, home: null, pushed: false, mode: null };
-  const sizeName = { A3: 'A3 (29.7 × 42 cm)', A4: 'A4 (21 × 29.7 cm)', A5: 'A5 (14.8 × 21 cm)' };
+  const sizeName = { A3: 'A3 (29.7 × 42 cm)', A4: 'A4 (21 × 29.7 cm)', A5: 'A5 (14.8 × 21 cm)', A6: 'A6 (10.5 × 14.8 cm)' };
   function wallFacts(x) {
     const l = x.l, splits = l.spots.filter(s => s.split);
     const singles = l.spots.filter(s => !s.split).reduce((m, s) => ((m[s.size] = (m[s.size] || 0) + 1), m), {});
     const parts = [
-      ...splits.map(s => `1 big centre print across ${s.cols * s.rows} A3 sheets (${Math.round(s.w)} × ${Math.round(s.h)} cm)`),
-      ...['A3', 'A4', 'A5'].filter(k => singles[k]).map(k => `${singles[k]} × ${sizeName[k]}`)
+      ...splits.map(s => `1 big print across ${s.cols * s.rows} ${s.size} sheets (${Math.round(s.w)} × ${Math.round(s.h)} cm)`),
+      ...['A3', 'A4', 'A5', 'A6'].filter(k => singles[k]).map(k => `${singles[k]} × ${sizeName[k]}`)
     ];
     return parts;
   }
   function describe(x) {
     if (x.description) return x.description;
     const split = x.l.spots.find(s => s.split);
-    return `A ready-made wall on our ${x.l.name} layout, designed by InkWave: ${x.l.posters} posters picked to work together${split ? `, built around one big centre print that spans ${split.cols * split.rows} A3 sheets` : ''}. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.`;
+    return `A ready-made wall on our ${x.l.name} layout, designed by InkWave: ${x.l.posters} posters picked to work together${split ? `, built around one big centre print that spans ${split.cols * split.rows} ${split.size} sheets` : ''}. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.`;
   }
   function similarSetups(x) {
     const cats = new Set(x.items.map(p => p.category));
@@ -496,8 +497,9 @@
         <span class="wall-setup-price"><b>${formatINR(x.l.price)}</b><s>${formatINR(x.l.separate)}</s>${x.l.price >= freeAt() ? '<i>FREE DELIVERY</i>' : ''}</span>
         <span class="wall-setup-cta">VIEW WALL →</span></span></button>`;
   }
-  function renderGallery(list) {
+  function renderGallery(list, aspect = 1) {
     const box = q('#wallPageGallery'); if (!box) return;
+    box.style.setProperty('--wpg-aspect', String(aspect || 1));
     box.hidden = !(list && list.length);
     if (box.hidden) { box.innerHTML = ''; return; }
     box.innerHTML = `<div class="wpg-track" tabindex="0" aria-label="Product photos">${list.map((g, i) => `<figure class="wpg-slide"><img src="${escapeHTML(g.src)}" alt="${escapeHTML(g.alt || '')}" ${i ? 'loading="lazy"' : ''} decoding="async"></figure>`).join('')}</div>
@@ -522,7 +524,7 @@
   function renderWallPage(x) {
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
-    renderGallery(x.gallery);
+    renderGallery(x.gallery, x.l.aspect);
     q('#wallPageCrumbMid').textContent = 'Ready-made walls';
     q('#wallPageStickyLabel').textContent = 'READY-MADE WALL';
     q('#wallPageSimilarKicker').textContent = 'KEEP BROWSING';
@@ -544,7 +546,7 @@
       `<li><b>300 GSM matte laminated</b><span>thick, glare-free prints, printed in India</span></li>`,
       `<li><b>Make it yours</b><span>swap any poster for your own photo or a Pinterest find, same price</span></li>`
     ].join('');
-    q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul><p>Big centre prints arrive as numbered A3 pieces. Lay them out in order and they join edge to edge into one picture.</p>`;
+    q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul><p>Big centre prints arrive as numbered pieces. Lay them out in order and they join edge to edge into one picture.</p>`;
     q('#wallPageHang').textContent = `The finished wall covers about ${l.feet}. Start with the centre print at eye level, then place the rest around it, leaving 2–3 cm gaps as shown. Double-sided tape or glue dots work well on painted walls.`;
     // Posters used in this wall
     const seen = new Set(), uniq = x.items.filter(p => !p.own && !seen.has(p.id) && seen.add(p.id));
@@ -673,7 +675,7 @@
   // ---------- layout page content ----------
   function describeLayout(l) {
     const split = l.spots.find(s => s.split);
-    return `${l.name} is a ${l.posters}-poster wall${split ? `, built around one big centre print that spans ${split.cols * split.rows} A3 sheets` : ''}, about ${l.feet} once it's up. Fill every spot with any InkWave poster, your own photos or Pinterest finds, see the finished wall before you order, and we print the whole set on 300 GSM matte laminated paper. One price for the whole wall: ${formatINR(l.separate - l.price)} less than buying the same posters one by one.`;
+    return `${l.name} is a ${l.posters}-poster wall${split ? `, built around one big centre print that spans ${split.cols * split.rows} ${split.size} sheets` : ''}, about ${l.feet} once it's up. Fill every spot with any InkWave poster, your own photos or Pinterest finds, see the finished wall before you order, and we print the whole set on 300 GSM matte laminated paper. One price for the whole wall: ${formatINR(l.separate - l.price)} less than buying the same posters one by one.`;
   }
   function renderLayoutPage(l) {
     const x = { l }, free = l.price >= freeAt();
@@ -698,7 +700,7 @@
       `<li><b>300 GSM matte laminated</b><span>thick, glare-free prints, printed in India</span></li>`,
       `<li><b>Your choice in every spot</b><span>InkWave posters, your own photos or Pinterest finds, same price</span></li>`
     ].join('');
-    q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul>${l.spots.some(s => s.split) ? '<p>Big centre prints arrive as numbered A3 pieces. Lay them out in order and they join edge to edge into one picture.</p>' : ''}`;
+    q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul>${l.spots.some(s => s.split) ? '<p>Big centre prints arrive as numbered pieces. Lay them out in order and they join edge to edge into one picture.</p>' : ''}`;
     q('#wallPageHang').textContent = `The finished wall covers about ${l.feet}. Start with the ${l.spots.some(s => s.split) ? 'centre print' : 'biggest print'} at eye level, then place the rest around it, leaving 2–3 cm gaps as shown. Double-sided tape or glue dots work well on painted walls.`;
     q('#wallPageSizeNow').textContent = `· ${l.name.toUpperCase()}`;
     q('#wallPageSizesRow').innerHTML = layouts.filter(k => !k.readyOnly).map(k => `<button type="button" class="wp-size${k.id === l.id ? ' on' : ''}" data-layout-go="${k.id}" aria-pressed="${k.id === l.id}"><img src="${k.card}" alt="" loading="lazy" decoding="async"><span><b>${escapeHTML(k.name)}</b><small>${k.posters} posters</small><em>${formatINR(k.price)}</em></span></button>`).join('');
@@ -764,7 +766,7 @@
       const label = s.split ? `${s.cols * s.rows}× A3` : s.size + (s.land ? ' ↔' : '');
       return `<button type="button" class="wall-spot ${got ? 'filled' : ''} ${got && got.catalog ? 'catalog' : ''} ${busy ? 'busy' : ''} size-${s.size} ${s.split ? 'split' : ''}" data-wall-spot="${i}"
         style="left:${s.x}%;top:${s.y}%;width:${s.bw}%;height:${s.bh}%"
-        aria-label="Spot ${i + 1}, ${s.split ? `${s.cols * s.rows}-piece A3 split` : s.size}${got ? ', photo added' : ', empty'}">
+        aria-label="Spot ${i + 1}, ${s.split ? `${s.cols * s.rows}-piece ${s.size} split` : s.size}${got ? ', photo added' : ', empty'}">
         ${got ? `<img src="${escapeHTML(got.preview || got.display || (got.product && typeof optimizedImageUrl === 'function' ? optimizedImageUrl(got.product.image || '', 700) : '') || '')}" alt="" referrerpolicy="no-referrer">` : `<span class="wall-spot-empty"><b>+</b><small>${label}</small></span>`}
         ${cuts}<em>${i + 1}</em>${got && got.lowRes && !got.catalog ? '<span class="wall-lowres">LOW RES</span>' : ''}${busy ? '<span class="wall-spot-loading">…</span>' : ''}${got && got.state === 'loading' ? '<span class="wall-spot-prep"></span>' : ''}${got && got.state === 'failed' ? '<span class="wall-spot-failed">TAP TO SWAP</span>' : ''}
       </button>`;
@@ -796,10 +798,10 @@
     activeSpot = index;
     const s = layout().spots[index];
     q('#wallSheetTitle').textContent = s.split
-      ? `Spot ${index + 1} · ${s.cols * s.rows}-piece A3 split`
+      ? `Spot ${index + 1} · ${s.cols * s.rows}-piece ${s.size} split`
       : `Spot ${index + 1} · ${s.size}${s.land ? ' landscape' : ''}`;
     q('#wallSheetNote').textContent = s.split
-      ? `One photo printed across ${s.cols * s.rows} A3 sheets that join into a ${Math.round(s.w)} × ${Math.round(s.h)} cm print. Use a large, sharp image.`
+      ? `One photo printed across ${s.cols * s.rows} ${s.size} sheets that join into a ${Math.round(s.w)} × ${Math.round(s.h)} cm print. Use a large, sharp image.`
       : `${s.land ? `${s.h} × ${s.w}` : `${s.w} × ${s.h}`} cm print.`;
     q('#wallSheetRemove').hidden = !wall.spots[index];
     const cur = wall.spots[index], swap = q('#wallSheetSwap');
