@@ -6,6 +6,9 @@
  * from a computer or Pinterest (saved in Firebase as settings/wall-media-<id>).
  * The homepage only shows a setup once
  * every spot has a poster. Customers can still swap any poster for their own photo.
+ * gallery: ["img:<id>", …] product photos shown first on the wall page (customers swipe through them).
+ * data.settings.wallPrices = { layoutId: rupees } overrides the default layout prices on the website
+ * AND at checkout (the Cloudflare Worker reads the same value).
  */
 (function () {
   const layouts = () => window.INKWAVE_WALL_LAYOUTS || [];
@@ -22,6 +25,14 @@
   const product = id => productsList().find(p => String(p.id) === String(id));
   const thumb = (src, w = 360) => String(src || '').includes('drive.google.com/thumbnail') ? String(src).replace(/([?&]sz=)w\d+/, `$1w${w}`) : String(src || '');
   const layoutOf = x => layouts().find(l => l.id === x.layout) || layouts()[0];
+  const prices = () => { if (!data.settings.wallPrices || typeof data.settings.wallPrices !== 'object') data.settings.wallPrices = {}; return data.settings.wallPrices; };
+  const applyPrices = () => { if (typeof data !== 'undefined' && data && window.inkwaveApplyWallPrices) { data.settings = data.settings || {}; window.inkwaveApplyWallPrices(prices()); } };
+  function pricesHTML() {
+    return `<section class="ws-prices"><div class="ws-prices-head"><strong>Wall prices</strong><span>Set the price of each layout. It changes on the website and at checkout after you press <b>Save all changes</b>. Leave a box empty to use the default.</span></div>
+      <div class="ws-prices-grid">${layouts().map(l => `<label class="ws-price"><span><b>${esc(l.name)}</b><small>${l.posters} posters · ${esc(l.short)}${l.readyOnly ? ' · ready-made only' : ''}</small></span>
+        <span class="ws-price-in">₹<input type="number" min="49" max="20000" step="1" inputmode="numeric" data-ws-price="${esc(l.id)}" value="${prices()[l.id] ?? ''}" placeholder="${l.defaultPrice}"></span>
+        <small class="ws-price-note">Single prints: ₹${l.separate}</small></label>`).join('')}</div></section>`;
+  }
 
   // ---- Admin-uploaded wall images ----
   const own = new Map();            // id -> data URL ('' while loading)
@@ -86,6 +97,55 @@
     }
   }
 
+  async function busyLabel(label, text, job) {
+    const old = label ? label.firstChild.textContent : '';
+    if (label) { label.classList.add('busy'); label.firstChild.textContent = text; }
+    try { return await job(m => { if (label) label.firstChild.textContent = m; }); }
+    finally { if (label && label.isConnected) { label.classList.remove('busy'); label.firstChild.textContent = old; } }
+  }
+  async function addGallery(x, files, label) {
+    if (!files.length) return;
+    try {
+      await busyLabel(label, 'UPLOADING…', async tick => {
+        x.gallery = Array.isArray(x.gallery) ? x.gallery : [];
+        for (let i = 0; i < files.length; i++) { tick(`UPLOADING ${i + 1}/${files.length}…`); x.gallery.push(await saveOwnImage(files[i])); }
+      });
+      say('Photos saved. Press Save all changes to publish them.');
+    } catch (err) { alert(err.message || 'That photo could not be saved.'); }
+    render();
+  }
+  async function bulkFill(x, files, label) {
+    const empty = x.spots.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+    if (!files.length) return;
+    if (!empty.length) { alert('Every frame already has a poster. Clear some frames first.'); return; }
+    files = files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, empty.length);
+    try {
+      await busyLabel(label, 'UPLOADING…', async tick => {
+        for (let i = 0; i < files.length; i++) { tick(`UPLOADING ${i + 1}/${files.length}…`); x.spots[empty[i]] = await saveOwnImage(files[i]); }
+      });
+      say(`${files.length} poster${files.length === 1 ? '' : 's'} saved. Press Save all changes to publish.`);
+    } catch (err) { alert(err.message || 'That image could not be saved.'); }
+    render();
+  }
+  // One click: the InkWave Diamond wall with the print files and photos that ship with the site.
+  async function addDiamondStarter(btn) {
+    const list = store(), l = layouts().find(k => k.id === 'diamond');
+    if (!list || !l || btn.disabled) return;
+    btn.disabled = true;
+    const get = async path => { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) throw new Error(`Could not load ${path}`); return r.blob(); };
+    try {
+      const x = { id: `ws-${Date.now().toString(36)}`, name: 'The InkWave Diamond', tagline: '25 A5 prints in a bold diamond',
+        description: 'Our signature diamond wall: 25 InkWave A5 prints in black, cream, lime and orange, arranged in a 1-2-3-4-5-4-3-2-1 diamond. Every neighbour is a different design, and dark and light prints alternate so the wall reads clean from across the room. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.',
+        layout: 'diamond', active: true, spots: [], gallery: [] };
+      fit(x);
+      for (let i = 0; i < l.spots.length; i++) { btn.textContent = `Uploading poster ${i + 1}/${l.spots.length}…`; x.spots[i] = await saveOwnImage(await get(`assets/walls/diamond/${String(i + 1).padStart(2, '0')}.webp`)); }
+      for (const [k, f] of [['1', 'diamond.webp'], ['2', 'diamond-sizes.webp']]) { btn.textContent = `Uploading photo ${k}/2…`; x.gallery.push(await saveOwnImage(await get(`assets/walls/${f}`))); }
+      list.unshift(x); openId = x.id;
+      say('Diamond wall added. Press Save all changes to put it on the website.');
+    } catch (err) { alert(err.message || 'The Diamond wall could not be added.'); }
+    render();
+  }
+
   let openId = null;                       // setup being edited
   let pick = null;                         // { id, spot } while the poster picker is open
   let pickQuery = '', pickCat = '';
@@ -102,9 +162,11 @@
     const list = store();
     if (!root || !list) return;
     if (!layouts().length) { root.innerHTML = '<p>Wall layouts did not load. Refresh the page.</p>'; return; }
-    ensureOwn();
-    root.innerHTML = list.length ? list.map((x, i) => card(x, i)).join('') :
-      '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>';
+    ensureOwn(); applyPrices();
+    const starter = !list.some(x => x.layout === 'diamond') && layouts().some(l => l.id === 'diamond')
+      ? `<div class="ws-starter"><div><strong>InkWave Diamond starter</strong><span>Adds the 25-poster A5 diamond wall with its 25 print files and 2 product photos, uploaded to Firebase for you. Check it, then press Save all changes.</span></div><button type="button" data-ws-starter>+ Add Diamond wall</button></div>` : '';
+    root.innerHTML = pricesHTML() + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
+      '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>');
   }
 
   function card(x, i) {
@@ -116,7 +178,7 @@
     const cats = (typeof data !== 'undefined' && Array.isArray(data.categories)) ? data.categories : [];
     return `<section class="ws-card ${open ? 'open' : ''}" data-ws="${esc(x.id)}">
       <div class="ws-summary">
-        <button type="button" class="ws-thumb" data-ws-toggle="${esc(x.id)}">${window.inkwaveWallMock(l, imgs)}</button>
+        <button type="button" class="ws-thumb" data-ws-toggle="${esc(x.id)}">${(x.gallery || []).length && own.get(ownId(x.gallery[0])) ? `<img class="ws-thumb-photo" src="${esc(own.get(ownId(x.gallery[0])))}" alt="">` : window.inkwaveWallMock(l, imgs)}</button>
         <div class="ws-meta">
           <strong>${esc(x.name || 'Untitled wall')}</strong>
           <span>${esc(l.name)} · ${l.posters} posters · ₹${l.price}</span>
@@ -135,6 +197,10 @@
           <div><label>Short line (optional)</label><input data-ws-field="tagline" value="${esc(x.tagline)}" placeholder="e.g. Classic cars in black, white and gold"></div>
           <div><label>Layout</label><select data-ws-field="layout">${layouts().map(k => `<option value="${k.id}" ${k.id === l.id ? 'selected' : ''}>${esc(k.name)} · ${k.posters} posters · ₹${k.price}</option>`).join('')}</select></div>
           <div class="ws-check"><label><input type="checkbox" data-ws-field="active" ${x.active !== false ? 'checked' : ''}> Show on website</label></div>
+          <div class="ws-wide ws-gallery"><label>Product photos (optional): shown first on the wall page and on the homepage card. Customers swipe through them in this order.</label>
+            <div class="ws-gallery-row">${(x.gallery || []).map((v, k) => `<figure><img src="${esc(own.get(ownId(v)) || '')}" alt=""><figcaption>${k + 1}</figcaption>
+              <span>${k ? `<button type="button" data-ws-gmove="${k}" title="Move earlier">←</button>` : ''}<button type="button" data-ws-gdel="${k}" title="Remove">×</button></span></figure>`).join('')}
+              <label class="ws-gallery-add">+ ADD PHOTOS<input type="file" data-ws-gallery accept="image/png,image/jpeg,image/webp" multiple hidden></label></div></div>
           <div class="ws-wide"><label>Description on the wall page (optional — leave empty for an automatic one)</label><textarea data-ws-field="description" rows="3" placeholder="e.g. Built around a gold-on-black Mustang panorama, with vintage racing prints either side.">${esc(x.description)}</textarea></div>
         </div>
         <div class="ws-editor">
@@ -142,6 +208,8 @@
           <div class="ws-tools">
             <p><b>Tap a frame</b> to choose a poster from your catalog, upload an image from your computer, or paste a Pinterest link. The big split frames print one image across several A3 sheets, so use landscape artwork there.</p>
             <div class="ws-fill"><select data-ws-fillcat>${cats.map(c => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join('')}</select><button type="button" data-ws-fill>Fill empty frames</button></div>
+            <label class="ws-bulk">⬆ Upload posters for empty frames<input type="file" data-ws-bulk accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+            <p class="ws-bulk-note">Pick several files at once: they fill the empty frames in number order.</p>
             <button type="button" data-ws-clear>Clear all posters</button>
             <ol class="ws-spot-list">${l.spots.map((s, k) => { const lab = spotLabel(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}"><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc A3 split` : s.size}</span><b>${lab ? esc(lab) : '— choose image —'}</b></button></li>`; }).join('')}</ol>
           </div>
@@ -193,6 +261,11 @@
       say('New wall setup added. Choose its posters, then Save all changes.');
       return;
     }
+    if (t.closest('[data-ws-starter]')) { addDiamondStarter(t.closest('[data-ws-starter]')); return; }
+    const gm = t.closest('[data-ws-gmove]');
+    if (gm) { const x = setupById(gm), k = +gm.dataset.wsGmove; if (x && k > 0) { [x.gallery[k - 1], x.gallery[k]] = [x.gallery[k], x.gallery[k - 1]]; render(); } return; }
+    const gd = t.closest('[data-ws-gdel]');
+    if (gd) { const x = setupById(gd); if (x) { x.gallery.splice(+gd.dataset.wsGdel, 1); render(); say('Photo removed. Press Save all changes to publish.'); } return; }
     const tog = t.closest('[data-ws-toggle]');
     if (tog) { openId = openId === tog.dataset.wsToggle ? null : tog.dataset.wsToggle; render(); return; }
     const mv = t.closest('[data-ws-move]');
@@ -225,6 +298,14 @@
   });
 
   document.addEventListener('input', e => {
+    const pr = e.target.closest('[data-ws-price]');
+    if (pr) {
+      const id = pr.dataset.wsPrice, v = String(pr.value).trim(), n = Math.round(Number(v));
+      if (!v) delete prices()[id]; else if (Number.isFinite(n) && n >= 49 && n <= 20000) prices()[id] = n; else return;
+      applyPrices(); say('Price updated. Press Save all changes to publish it.');
+      document.querySelectorAll('.ws-card .ws-meta span:first-of-type').forEach(sp => { const c = store().find(k => k.id === sp.closest('[data-ws]')?.dataset.ws); if (c) { const l = layoutOf(c); sp.textContent = `${l.name} · ${l.posters} posters · ₹${l.price}`; } });
+      return;
+    }
     const f = e.target.closest('[data-ws-field]');
     if (f) {
       const x = setupById(f); if (!x) return;
@@ -239,6 +320,8 @@
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'wsPickCat') { pickCat = e.target.value; renderPicker(); }
+    if (e.target.matches('[data-ws-gallery]')) { const x = setupById(e.target); if (x) addGallery(x, [...e.target.files], e.target.closest('label')); return; }
+    if (e.target.matches('[data-ws-bulk]')) { const x = setupById(e.target); if (x) bulkFill(x, [...e.target.files], e.target.closest('label')); return; }
     if (e.target.id === 'wsOwnFile') { const f = e.target.files[0]; if (f) useImage(async () => f, e.target.closest('label'), 'SAVING IMAGE…'); }
   });
   document.addEventListener('submit', e => {

@@ -387,37 +387,17 @@
   function loadWallImgs(raw) {
     const fbs = window.INKWAVES_FIREBASE;
     if (!fbs?.loadWallMedia) return;
-    const need = [...new Set(raw.flatMap(x => (x?.spots || []).filter(v => String(v).startsWith('img:')).map(v => String(v).slice(4))))].filter(id => !wallImgAsked.has(id));
+    const need = [...new Set(raw.flatMap(x => [...(x?.spots || []), ...(Array.isArray(x?.gallery) ? x.gallery : [])].filter(v => String(v).startsWith('img:')).map(v => String(v).slice(4))))].filter(id => !wallImgAsked.has(id));
     if (!need.length) return;
     need.forEach(id => wallImgAsked.add(id));
     fbs.loadWallMedia(need).then(m => { Object.entries(m).forEach(([k, v]) => v && wallImgs.set(k, v)); renderSetups(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; })
       .catch(() => need.forEach(id => wallImgAsked.delete(id)));
   }
-  // Built-in ready-made walls: shipped with the site, no admin setup needed.
-  // gallery = product photos shown on the wall page (swipe through them); posters = print files, in spot order.
-  const BUILTIN_SETUPS = [{
-    id: 'inkwave-diamond', builtin: true, layout: 'diamond', name: 'The InkWave Diamond',
-    tagline: '25 A5 prints in a bold diamond',
-    description: 'Our signature diamond wall: 25 InkWave A5 prints in black, cream, lime and orange, arranged in a 1-2-3-4-5-4-3-2-1 diamond. Every neighbour is a different design, and dark and light prints alternate so the wall reads clean from across the room. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.',
-    gallery: [
-      { src: 'assets/walls/diamond.webp', alt: 'The InkWave Diamond wall: 25 A5 posters hung in a diamond' },
-      { src: 'assets/walls/diamond-sizes.webp', alt: 'The InkWave Diamond wall with every poster marked A5' }
-    ],
-    posters: Array.from({ length: 25 }, (_, i) => `assets/walls/diamond/${String(i + 1).padStart(2, '0')}.webp`)
-  }];
-  function builtinSetups() {
-    return BUILTIN_SETUPS.map(x => {
-      const l = layouts.find(k => k.id === x.layout);
-      if (!l || x.posters.length !== l.spots.length) return null;
-      const items = x.posters.map((src, i) => ({ id: `${x.id}-${i + 1}`, name: `${x.name} · ${i + 1}`, image: src, category: null, own: true }));
-      return { ...x, l, items };
-    }).filter(Boolean);
-  }
   function setupList() {
     const raw = (typeof siteData !== 'undefined' && Array.isArray(siteData?.settings?.wallSetups)) ? siteData.settings.wallSetups : [];
     loadWallImgs(raw);
     const byId = new Map(catalog().map(p => [String(p.id), p]));
-    return builtinSetups().concat(raw.filter(x => x && x.active !== false).map(x => {
+    return raw.filter(x => x && x.active !== false).map(x => {
       const l = layouts.find(k => k.id === x.layout);
       if (!l) return null;
       const items = l.spots.map((_, i) => {
@@ -426,8 +406,11 @@
         return byId.get(v) || null;
       });
       if (items.some(p => !p)) return null;            // incomplete setups stay hidden
-      return { ...x, l, items };
-    }).filter(Boolean));
+      // Product photos uploaded in the admin panel (shown first on the wall page); those still loading are skipped.
+      const gallery = (Array.isArray(x.gallery) ? x.gallery : []).map(v => String(v || '')).filter(v => v.startsWith('img:'))
+        .map(v => wallImgs.get(v.slice(4))).filter(Boolean).map((src, k) => ({ src, alt: `${x.name || l.name} · photo ${k + 1}` }));
+      return { ...x, l, items, gallery: gallery.length ? gallery : null };
+    }).filter(Boolean);
   }
   // Card art: a built-in wall shows its photo; the others draw the layout with their posters.
   function setupArt(x, img, fitStyle) {
@@ -939,14 +922,23 @@
     q('#addWallToBag').addEventListener('click', addToBag);
   }
 
+  function applyAdminPrices() {
+    const map = (typeof siteData !== 'undefined' && siteData?.settings?.wallPrices) || {};
+    if (window.inkwaveApplyWallPrices && window.inkwaveApplyWallPrices(map)) {
+      renderPicker(); render();
+      if (pageState.open && pageState.mode === 'layout') renderLayoutPage(layout());
+      else if (pageState.open && pageState.mode === 'setup') { const x = setupList().find(k => String(k.id) === String(pageState.id)); if (x) renderWallPage(x); }
+    }
+  }
   function init() {
     if (!q('#wallCanvas')) return;
+    applyAdminPrices();
     wall.spots = Array(layout().spots.length).fill(null);
     renderPicker(); render(); bind(); renderIdeas(); renderSetups(); renderHero();
     // The catalog loads after this script; show ready-made walls once it arrives.
     let last = '', tries = 0;
-    const sig = () => `${catalog().length}|${JSON.stringify((typeof siteData !== 'undefined' && siteData?.settings?.wallSetups) || [])}`;
-    const t = setInterval(() => { const n = sig(); if (n !== last) { last = n; renderIdeas(); renderSetups(); animateLayoutCards(); renderHero(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; } if (++tries > 40) clearInterval(t); }, 750);
+    const sig = () => `${catalog().length}|${JSON.stringify((typeof siteData !== 'undefined' && siteData?.settings?.wallSetups) || [])}|${JSON.stringify((typeof siteData !== 'undefined' && siteData?.settings?.wallPrices) || {})}`;
+    const t = setInterval(() => { const n = sig(); if (n !== last) { last = n; applyAdminPrices(); renderIdeas(); renderSetups(); animateLayoutCards(); renderHero(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; } if (++tries > 40) clearInterval(t); }, 750);
     routeWall();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

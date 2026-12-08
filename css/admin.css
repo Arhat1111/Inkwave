@@ -92,3 +92,28 @@
 .ws-picker-or{display:flex;align-items:center;gap:10px;padding:10px 16px 0;font-size:10px;font-weight:700;letter-spacing:.1em;color:#777}
 .ws-picker-or:before,.ws-picker-or:after{content:'';flex:1;height:1px;background:#e3e3dc}
 @media (max-width:640px){.ws-picker-own{grid-template-columns:1fr}.ws-own-pin{flex-wrap:wrap}.ws-own-pin button{flex:1}}
+
+/* Wall prices, product photos, bulk poster upload, Diamond starter */
+.ws-prices{border:1px solid #111;background:#fff;padding:14px;margin:0 0 16px}
+.ws-prices-head{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.ws-prices-head span{font-size:13px;color:#555}
+.ws-prices-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ws-price{display:grid;gap:6px;border:1px solid #ddd;padding:10px;background:#faf8f4}
+.ws-price small{display:block;color:#666;font-size:11px}
+.ws-price-in{display:flex;align-items:center;gap:6px;font-weight:800}
+.ws-price-in input{width:100%;padding:8px;border:1px solid #111;font:inherit}
+.ws-starter{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px dashed #111;background:#f3f9c6;padding:12px 14px;margin:0 0 16px}
+.ws-starter div{display:flex;flex-direction:column;gap:3px}.ws-starter span{font-size:13px;color:#444}
+.ws-starter button{white-space:nowrap}
+.ws-thumb-photo{display:block;width:100%;height:100%;object-fit:cover}
+.ws-gallery-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.ws-gallery-row figure{position:relative;margin:0;width:110px}
+.ws-gallery-row figure img{display:block;width:110px;height:110px;object-fit:cover;border:1px solid #111;background:#eee}
+.ws-gallery-row figcaption{position:absolute;top:4px;left:4px;background:#111;color:#fff;font-size:11px;font-weight:800;padding:1px 6px;border-radius:10px}
+.ws-gallery-row figure span{display:flex;gap:4px;margin-top:4px}
+.ws-gallery-row figure button{flex:1;padding:3px 0;font-size:13px}
+.ws-gallery-add,.ws-bulk{display:inline-flex;align-items:center;justify-content:center;border:1px solid #111;background:#e2ed52;font-weight:800;font-size:12px;letter-spacing:.03em;cursor:pointer;padding:10px 12px}
+.ws-gallery-add{width:110px;height:110px;text-align:center}
+.ws-gallery-add.busy,.ws-bulk.busy{opacity:.6;pointer-events:none}
+.ws-bulk{width:100%;margin:8px 0 2px}
+.ws-bulk-note{font-size:12px;color:#666;margin:0 0 8px}
