@@ -24,3 +24,8 @@
 .wall-mock .wm-label{position:absolute;left:50%;bottom:5%;z-index:4;transform:translate(-50%,6px);padding:5px 10px;border-radius:999px;background:#111;color:#d9ff00;font-size:clamp(7px,1vw,10px);font-weight:800;letter-spacing:.07em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 .wall-mock .wm-label.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.wall-mock.wm-anim .wm-spot img{transition:none}}
+
+/* Corner-wall frames: hidden until bent onto their real corners (see inkwaveFitWallMocks) */
+.wall-mock .wm-spot.wm-q:not(.q-fit){visibility:hidden}
+.wall-mock .wm-spot.wm-q{backface-visibility:hidden;will-change:transform}
+.wall-mock .wm-spot.wm-q img{image-rendering:auto}
