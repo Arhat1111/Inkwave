@@ -29,3 +29,11 @@
 .wall-mock .wm-spot.wm-q:not(.q-fit){visibility:hidden}
 .wall-mock .wm-spot.wm-q{backface-visibility:hidden;will-change:transform}
 .wall-mock .wm-spot.wm-q img{image-rendering:auto}
+
+/* Realistic prints: paper edge + soft wall shadow + room light (multiply) */
+.wall-mock .wm-spot.on{background:#f6f3ee;box-shadow:0 1px 1px rgba(20,12,8,.22),0 3px 7px -1px rgba(20,12,8,.32)}
+.wall-mock .wm-spot.on img{inset:var(--pe-y,2.5%) var(--pe-x,2.5%);width:auto;height:auto;width:calc(100% - 2 * var(--pe-x,2.5%));height:calc(100% - 2 * var(--pe-y,2.5%))}
+.wall-mock .wm-spot .wm-light{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:multiply}
+.wall-mock .wm-spot.on::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 40%)}
+.wall-mock.wm-anim .wm-spot:not(.show) .wm-light{opacity:0}
+.wall-mock .wm-spot em{z-index:3}

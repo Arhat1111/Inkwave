@@ -189,6 +189,23 @@
     return l;
   }
 
+  // Warn when an image's shape is far from its frame (its edges get cropped on the site and in print).
+  const shapeCache = new Map();
+  function checkShapes(root) {
+    root.querySelectorAll('[data-ws-src]').forEach(btn => {
+      const src = btn.dataset.wsSrc, want = Number(btn.dataset.wsAr);
+      const show = r => {
+        const off = Math.abs(Math.log(r / want));             // 0 = same shape
+        const mark = btn.querySelector('.ws-shape'); if (!mark || !(off > 0.12)) return;
+        const lost = Math.round((1 - Math.exp(-off)) * 100);
+        mark.hidden = false; mark.textContent = `⚠ ${lost}% cut off`;
+        mark.title = `This image is ${r < 1 ? 'landscape' : 'portrait'} ${r.toFixed(2)} but the frame is ${want.toFixed(2)}: about ${lost}% of it will be cropped.`;
+        const note = btn.closest('.ws-tools')?.querySelector('.ws-shape-note'); if (note) note.hidden = false;
+      };
+      if (shapeCache.has(src)) return show(shapeCache.get(src));
+      const im = new Image(); im.onload = () => { const r = im.naturalHeight / im.naturalWidth; shapeCache.set(src, r); if (btn.isConnected) show(r); }; im.src = src;
+    });
+  }
   function render() {
     const root = $('#wallSetupEditor');
     const list = store();
@@ -199,6 +216,7 @@
       return `<div class="ws-starter"><div><strong>${esc(st.name)} starter</strong><span>Adds the ${l.posters}-print ${esc(l.name)} wall (${esc(l.short)}) with its posters and ${st.photos.length} product photos, uploaded to Firebase for you. Check it, then press Save all changes.</span></div><button type="button" data-ws-starter="${esc(st.layout)}">+ Add ${esc(st.name.replace(/^The InkWave /, ''))} wall</button></div>`; }).join('');
     root.innerHTML = pricesHTML() + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
       '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>');
+    checkShapes(root);
   }
 
   function card(x, i) {
@@ -243,7 +261,8 @@
             <label class="ws-bulk">⬆ Upload posters for empty frames<input type="file" data-ws-bulk accept="image/png,image/jpeg,image/webp" multiple hidden></label>
             <p class="ws-bulk-note">Pick several files at once: they fill the empty frames in number order.</p>
             <button type="button" data-ws-clear>Clear all posters</button>
-            <ol class="ws-spot-list">${l.spots.map((s, k) => { const lab = spotLabel(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}"><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc ${s.size} split` : s.size}</span><b>${lab ? esc(lab) : '— choose image —'}</b></button></li>`; }).join('')}</ol>
+            <p class="ws-shape-note" hidden>⚠ Some images are a different shape from their frame, so their edges will be cut off (on the website and in print). Use images in the frame's shape: about 1 : 1.41 for A-size posters.</p>
+            <ol class="ws-spot-list">${l.spots.map((s, k) => { const lab = spotLabel(x.spots[k]); return `<li><button type="button" data-ws-spot="${k}" ${imgs[k] ? `data-ws-src="${esc(imgs[k])}" data-ws-ar="${(s.h / s.w).toFixed(4)}"` : ''}><em>${k + 1}</em><span>${s.split ? `${s.cols * s.rows}-pc ${s.size} split` : s.size}${s.land ? ' landscape' : ''}</span><b>${lab ? esc(lab) : '— choose image —'}</b><i class="ws-shape" hidden></i></button></li>`; }).join('')}</ol>
           </div>
         </div>
       </div>` : ''}
