@@ -159,7 +159,10 @@
       description: 'A relaxed gallery wall built around one big A3 centrepiece, with 12 A4 prints around it: six portrait and six landscape, so the edges stay loose and interesting. Black, cream, lime and orange InkWave designs, about 3.4 × 2.6 ft. Great above a desk or sofa. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
     { layout: 'cornerdiamond', dir: 'cornerdiamond', name: 'The InkWave Corner Diamond', tagline: '28 A5 prints in a diamond that wraps a corner',
       photos: ['cornerdiamond.webp', 'cornerdiamond-sizes.webp'],
-      description: 'Twenty-eight InkWave A5 prints in rows of 4, 6, 8, 6 and 4, forming a diamond that folds neatly around a corner. Black, cream, lime and orange designs alternate so the shape stays crisp, about 4.5 × 3.9 ft across two walls. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' }
+      description: 'Twenty-eight InkWave A5 prints in rows of 4, 6, 8, 6 and 4, forming a diamond that folds neatly around a corner. Black, cream, lime and orange designs alternate so the shape stays crisp, about 4.5 × 3.9 ft across two walls. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' },
+    { layout: 'hangout', dir: 'hangout', name: 'The InkWave Hangout', tagline: '25 prints in mixed sizes, A3 to A6',
+      photos: ['hangout.webp', 'hangout-sizes.webp'],
+      description: 'A relaxed, lived-in gallery wall: 25 InkWave prints in two loose clusters, with 3 big A3s, 9 A4s, 6 A5s and 7 small A6s (one of them landscape). Black, cream, lime and orange designs mix so no two neighbours match. About 5.9 × 3.9 ft, made for the wall beside a bed or desk. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.' }
   ];
   const startersLeft = () => STARTERS.filter(st => layouts().some(l => l.id === st.layout) && !(store() || []).some(x => x.layout === st.layout));
   async function addStarter(btn) {
