@@ -44,6 +44,12 @@
     return l;
   });
 
+  // The room's light on one frame: a top-to-bottom multiply gradient sampled from the photo.
+  function lightHTML(s) {
+    if (!s.light) return '';
+    const c = a => a.map(v => Math.round(v * 255)).join(',');
+    return `<i class="wm-light" style="background:linear-gradient(rgb(${c(s.light.slice(0, 3))}),rgb(${c(s.light.slice(3))}))"></i>`;
+  }
   // Draw a layout's room photo with an image in each spot (used by the homepage
   // ready-made cards and the admin editor). images[i] = URL or '' for an empty spot.
   // opts.spotAttr adds data-<attr>="i" to each spot so it can be clicked.
@@ -59,9 +65,9 @@
       const tag = opts.spotAttr ? 'button type="button"' : 'span';
       const close = opts.spotAttr ? 'button' : 'span';
       const qa = s.q ? ` data-q="${s.q.join(',')}" data-ar="${(s.h / s.w).toFixed(4)}"` : '';
-      // Real prints: a thin paper edge (same thickness on all sides), a soft shadow, and the room's light.
-      const edge = `--pe-x:2.5%;--pe-y:${(2.5 * s.w / s.h).toFixed(3)}%`;
-      const lt = s.light ? `<i class="wm-light" style="background:linear-gradient(rgb(${s.light.slice(0, 3).map(v => Math.round(v * 255)).join(',')}),rgb(${s.light.slice(3).map(v => Math.round(v * 255)).join(',')}))"></i>` : '';
+      // Real prints: borderless, a soft wall shadow, and the room's light (multiply).
+      const edge = '';
+      const lt = lightHTML(s);
       return `<${tag} class="wm-spot ${src ? 'on' : ''} ${s.split ? 'split' : ''}${s.q ? ' wm-q' : ''}"${attr}${qa} style="left:${s.x}%;top:${s.y}%;width:${s.bw}%;height:${s.bh}%;${edge}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${lt}` : (opts.spotAttr ? `<b>+</b><small>${s.split ? `${s.cols * s.rows}× A3` : s.size}</small>` : '')}${cuts}${opts.numbers ? `<em>${i + 1}</em>` : ''}</${close}>`;
     }).join('');
     return `<div class="wall-mock" style="aspect-ratio:${l.aspect};background-image:url('${esc(opts.base || '')}${esc(l.image)}')">${spots}</div>`;
@@ -82,6 +88,7 @@
   window.INKWAVE_WALL_LAYOUTS = layouts;
   window.inkwaveApplyWallPrices = applyPrices;
   window.inkwaveWallMock = mock;
+  window.inkwaveWallLight = lightHTML;
 
   // ---- Photos shot at an angle (corner walls): bend each frame onto its real four corners.
   // The frame is laid out at its true paper shape (so photos crop like the print), then a CSS
@@ -98,7 +105,7 @@
   function fitMock(m) {
     const W = m.clientWidth, H = m.clientHeight;
     if (!W || !H) return;
-    m.querySelectorAll('.wm-spot[data-q]').forEach(el => {
+    m.querySelectorAll('[data-q]').forEach(el => {
       const q = el.dataset.q.split(',').map(Number), ar = Number(el.dataset.ar) || 1.414;
       const w = REF, h = REF * ar;
       const pts = q.map((v, i) => i % 2 ? v / 100 * H : v / 100 * W);
@@ -106,24 +113,26 @@
       // scale the frame (w x h) down to the unit square first
       const m3 = [a / w, d / w, 0, g / w, b / h, e / h, 0, hh / h, 0, 0, 1, 0, c, f, 0, 1];
       Object.assign(el.style, { left: '0', top: '0', width: `${w}px`, height: `${h}px`, transformOrigin: '0 0', transform: `matrix3d(${m3.map(v => +v.toFixed(8)).join(',')})` });
+      // labels inside the frame keep their on-screen size after the frame is scaled
+      el.style.setProperty('--qk', (w / Math.max(1, Math.hypot(pts[2] - pts[0], pts[3] - pts[1]))).toFixed(3));
       el.classList.add('q-fit');
     });
   }
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(list => list.forEach(en => fitMock(en.target))) : null;
   const seen = new WeakSet();
   function scan(root) {
-    (root.querySelectorAll ? root.querySelectorAll('.wall-mock') : []).forEach(m => {
-      if (!m.querySelector('.wm-spot[data-q]')) return;
+    (root.querySelectorAll ? root.querySelectorAll('.wall-mock, .wall-canvas') : []).forEach(m => {
+      if (!m.querySelector('[data-q]')) return;
       fitMock(m);
       if (ro && !seen.has(m)) { seen.add(m); ro.observe(m); }
     });
-    if (root.classList && root.classList.contains('wall-mock')) scan(root.parentNode || document);
+    if (root.classList && (root.classList.contains('wall-mock') || root.classList.contains('wall-canvas'))) scan(root.parentNode || document);
   }
   window.inkwaveFitWallMocks = scan;
   function start() {
     scan(document);
     new MutationObserver(recs => {
-      for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && (n.matches?.('.wall-mock, .wall-mock *') || n.querySelector?.('.wall-mock'))) { scan(n.closest?.('.wall-mock')?.parentNode || n); }
+      for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && (n.matches?.('.wall-mock, .wall-mock *, .wall-canvas, .wall-canvas *') || n.querySelector?.('.wall-mock, .wall-canvas'))) { scan(n.closest?.('.wall-mock, .wall-canvas')?.parentNode || n); }
     }).observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener('resize', () => scan(document), { passive: true });
   }

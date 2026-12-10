@@ -305,3 +305,18 @@ html.wall-page-open,html.wall-page-open body{overflow:hidden}
 .wpg-count{position:absolute;top:10px;right:10px;padding:3px 8px;border-radius:20px;background:#111;color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em}
 @media (max-width:760px){.wpg-arrow{display:none}}
 .wall-page-editor:has(.wall-page-gallery:not([hidden])){position:static}
+/* Ready-made cards: a taller, square photo box that always shows the whole room photo
+   (the photo is fitted inside, over a soft blurred copy of itself, so nothing is cut off) */
+.wall-setup-art{aspect-ratio:1/1}
+.wall-setup-photo{position:relative;overflow:hidden;background:#d9d3c8}
+.wall-setup-photo::before{content:'';position:absolute;inset:-12%;background:var(--wsp) center/cover no-repeat;filter:blur(14px) brightness(.9);transform:translateZ(0)}
+.wall-setup-photo img{position:relative;object-fit:contain!important}
+/* Placeholder cards while the store loads */
+.wall-setup-skel{cursor:default;pointer-events:none}
+.wall-setup-skel .wall-setup-art,.wall-setup-skel .wall-setup-info i{background:linear-gradient(90deg,#ece8e1 0,#f7f4ef 50%,#ece8e1 100%) 0 0/200% 100%;animation:wsSkel 1.2s linear infinite}
+.wall-setup-skel .wall-setup-info{display:grid;gap:8px;padding:14px}
+.wall-setup-skel .wall-setup-info i{display:block;height:12px;border-radius:3px}
+.wall-setup-skel .wall-setup-info i:first-child{height:18px;width:80%}
+.wall-setup-skel .wall-setup-info i:last-child{width:45%}
+@keyframes wsSkel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.wall-setup-skel .wall-setup-art,.wall-setup-skel .wall-setup-info i{animation:none}}

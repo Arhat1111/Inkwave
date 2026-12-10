@@ -384,19 +384,37 @@
   // siteData.settings.wallSetups = [{ id, name, tagline, layout, active, spots: [productId…] }]
   const setupMediaAsked = new Set();
   // Images the admin uploaded for a setup ("img:<id>" spots), loaded from Firebase.
+  // Only what is on screen is downloaded: the first photo of each card on the homepage,
+  // and a wall's own posters + photos once its page is opened (or a card is about to be tapped).
   const wallImgs = new Map(), wallImgAsked = new Set();
-  function loadWallImgs(raw) {
+  const imgIds = list => (Array.isArray(list) ? list : []).map(v => String(v || '')).filter(v => v.startsWith('img:')).map(v => v.slice(4));
+  const rawSetups = () => (typeof siteData !== 'undefined' && Array.isArray(siteData?.settings?.wallSetups)) ? siteData.settings.wallSetups : [];
+  let wallImgsTimer = 0;
+  function fetchWallImgs(ids) {
     const fbs = window.INKWAVES_FIREBASE;
     if (!fbs?.loadWallMedia) return;
-    const need = [...new Set(raw.flatMap(x => [...(x?.spots || []), ...(Array.isArray(x?.gallery) ? x.gallery : [])].filter(v => String(v).startsWith('img:')).map(v => String(v).slice(4))))].filter(id => !wallImgAsked.has(id));
+    const need = [...new Set(ids)].filter(id => id && !wallImgAsked.has(id));
     if (!need.length) return;
     need.forEach(id => wallImgAsked.add(id));
-    fbs.loadWallMedia(need).then(m => { Object.entries(m).forEach(([k, v]) => v && wallImgs.set(k, v)); renderSetups(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; })
-      .catch(() => need.forEach(id => wallImgAsked.delete(id)));
+    fbs.loadWallMedia(need).then(m => {
+      Object.entries(m).forEach(([k, v]) => v && wallImgs.set(k, v));
+      // anything that did not come back is asked for again a little later
+      const gone = need.filter(id => !wallImgs.has(id));
+      if (gone.length) setTimeout(() => { gone.forEach(id => wallImgAsked.delete(id)); renderSetups(); }, 8000);
+      clearTimeout(wallImgsTimer);
+      wallImgsTimer = setTimeout(() => { renderSetups(); refreshOpenWall(); }, 40);
+    }).catch(() => need.forEach(id => wallImgAsked.delete(id)));
+  }
+  function loadCardImgs(raw) {
+    fetchWallImgs(raw.filter(x => x && x.active !== false).flatMap(x => { const g = imgIds(x.gallery); return g.length ? [g[0]] : imgIds(x.spots); }));
+  }
+  function loadSetupImgs(id) {
+    const x = rawSetups().find(k => k && String(k.id) === String(id));
+    if (x) fetchWallImgs([...imgIds(x.gallery), ...imgIds(x.spots)]);
   }
   function setupList() {
-    const raw = (typeof siteData !== 'undefined' && Array.isArray(siteData?.settings?.wallSetups)) ? siteData.settings.wallSetups : [];
-    loadWallImgs(raw);
+    const raw = rawSetups();
+    loadCardImgs(raw);
     const byId = new Map(catalog().map(p => [String(p.id), p]));
     return raw.filter(x => x && x.active !== false).map(x => {
       const l = layouts.find(k => k.id === x.layout);
@@ -406,27 +424,49 @@
         if (v.startsWith('img:')) { const src = wallImgs.get(v.slice(4)); return src ? { id: v, name: x.name || 'InkWave design', image: src, category: null, own: true } : null; }
         return byId.get(v) || null;
       });
-      if (items.some(p => !p)) return null;            // incomplete setups stay hidden
+      const complete = items.every(Boolean);
       // Product photos uploaded in the admin panel (shown first on the wall page); those still loading are skipped.
-      const gallery = (Array.isArray(x.gallery) ? x.gallery : []).map(v => String(v || '')).filter(v => v.startsWith('img:'))
-        .map(v => wallImgs.get(v.slice(4))).filter(Boolean).map((src, k) => ({ src, alt: `${x.name || l.name} · photo ${k + 1}` }));
-      return { ...x, l, items, gallery: gallery.length ? gallery : null };
+      const gallery = imgIds(x.gallery).map(id => wallImgs.get(id)).filter(Boolean).map((src, k) => ({ src, alt: `${x.name || l.name} · photo ${k + 1}` }));
+      if (!gallery.length && !complete) return null;   // nothing to show on its card yet
+      return { ...x, l, items, complete, gallery: gallery.length ? gallery : null };
     }).filter(Boolean);
+  }
+  // A wall page opened before its posters arrived fills its editor as soon as they do.
+  function refreshOpenWall() {
+    if (pageState.waiting && openWallPage(pageState.waiting)) { pageState.waiting = null; return; }
+    if (!pageState.open || pageState.mode !== 'setup') return;
+    const x = setupList().find(k => String(k.id) === String(pageState.id));
+    if (!x) return;
+    renderWallPage(x);
+    if (pageState.pending === x.id && x.complete) { pageState.pending = null; applySetup(x.id, { stay: true }); }
   }
   // Card art: a built-in wall shows its photo; the others draw the layout with their posters.
   function setupArt(x, img, fitStyle) {
-    if (x.gallery && x.gallery.length) return `<span class="wall-setup-photo"><img src="${escapeHTML(x.gallery[0].src)}" alt="${escapeHTML(x.gallery[0].alt || '')}" loading="lazy" decoding="async"></span>`;
+    if (x.gallery && x.gallery.length) { const src = escapeHTML(x.gallery[0].src); return `<span class="wall-setup-photo" style="--wsp:url('${src}')"><img src="${src}" alt="${escapeHTML(x.gallery[0].alt || '')}" loading="lazy" decoding="async"></span>`; }
     return `<span class="wall-setup-fit" style="${fitStyle(x.l)}">${window.inkwaveWallMock(x.l, x.items.map(img))}</span>`;
   }
   function renderSetups() {
     const sec = q('#wall-setups'), grid = q('#wallSetupGrid');
     if (!sec || !grid) return;
     const list = setupList();
-    sec.hidden = !list.length;
+    const loaded = typeof siteData !== 'undefined' && siteData && siteData.__live;
+    const pendingCards = rawSetups().filter(x => x && x.active !== false).length - list.length;
+    // Until the store has loaded (or while card photos are still on their way) show placeholder cards.
+    if (!list.length) {
+      const expect = loaded ? pendingCards : 4;
+      sec.hidden = !expect;
+      grid.dataset.sig = '';
+      if (expect && !grid.querySelector('.wall-setup-skel')) grid.innerHTML = Array.from({ length: Math.min(4, expect) }, () => '<span class="wall-setup-card wall-setup-skel" aria-hidden="true"><span class="wall-setup-art"></span><span class="wall-setup-info"><i></i><i></i><i></i></span></span>').join('');
+      return;
+    }
+    sec.hidden = false;
+    const setupSig = JSON.stringify(list.map(x => [x.id, x.name, x.tagline, x.l.id, x.l.price, x.gallery ? x.gallery[0].src.length + x.gallery[0].src.slice(-24) : x.items.map(p => p.id + (p.image ? 1 : 0)).join()])) + pendingCards;
+    if (setupSig === grid.dataset.sig) return;
+    grid.dataset.sig = setupSig;
     const hb = q('#heroWallsButton');
     if (hb) { hb.href = list.length ? '#wall-setups' : '#build-wall'; hb.textContent = list.length ? 'SHOP WALLS' : 'BUILD A WALL'; }
     if (!list.length) return;
-    const missing = list.flatMap(x => x.items).filter(p => !p.own && !p.image && !setupMediaAsked.has(p.id));
+    const missing = list.filter(x => !x.gallery).flatMap(x => x.items).filter(p => p && !p.own && !p.image && !setupMediaAsked.has(p.id));
     if (missing.length && typeof hydrateProductMedia === 'function') {
       missing.forEach(p => setupMediaAsked.add(p.id));
       hydrateProductMedia(missing).then(renderSetups).catch(() => {});
@@ -446,6 +486,11 @@
         <span class="wall-setup-cta">GET THIS WALL →</span>
       </span></button>`).join('');
     requestAnimationFrame(setupSliderState);
+    if (!grid.dataset.prefetch) {
+      grid.dataset.prefetch = '1';
+      const pre = e => { const c = e.target.closest?.('[data-wall-setup]'); if (c) loadSetupImgs(c.dataset.wallSetup); };
+      grid.addEventListener('pointerenter', pre, true); grid.addEventListener('touchstart', pre, { passive: true, capture: true }); grid.addEventListener('focusin', pre);
+    }
     grid.querySelectorAll('.wall-setup-card').forEach(card => {
       const x = list.find(k => String(k.id) === card.dataset.wallSetup);
       const art = card.querySelector('.wall-setup-art');
@@ -483,9 +528,9 @@
     return `A ready-made wall on our ${x.l.name} layout, designed by InkWave: ${x.l.posters} posters picked to work together${split ? `, built around one big centre print that spans ${split.cols * split.rows} ${split.size} sheets` : ''}. Hang it as it is, or swap any poster for your own photo before you order. The price stays the same.`;
   }
   function similarSetups(x) {
-    const cats = new Set(x.items.map(p => p.category));
+    const cats = new Set(x.items.filter(Boolean).map(p => p.category));
     return setupList().filter(k => k.id !== x.id)
-      .map(k => ({ k, score: (k.l.id === x.l.id ? 2 : 0) + k.items.filter(p => cats.has(p.category)).length / k.items.length * 3 + (Math.abs(k.l.price - x.l.price) < 150 ? 1 : 0) }))
+      .map(k => ({ k, score: (k.l.id === x.l.id ? 2 : 0) + k.items.filter(p => p && cats.has(p.category)).length / k.items.length * 3 + (Math.abs(k.l.price - x.l.price) < 150 ? 1 : 0) }))
       .sort((a, b) => b.score - a.score).map(o => o.k).slice(0, 10);
   }
   function setupCardHTML(x, img) {
@@ -549,7 +594,7 @@
     q('#wallPageBox').innerHTML = `<ul>${wallFacts(x).map(t => `<li>${escapeHTML(t)}</li>`).join('')}</ul><p>Big centre prints arrive as numbered pieces. Lay them out in order and they join edge to edge into one picture.</p>`;
     q('#wallPageHang').textContent = `The finished wall covers about ${l.feet}. Start with the centre print at eye level, then place the rest around it, leaving 2–3 cm gaps as shown. Double-sided tape or glue dots work well on painted walls.`;
     // Posters used in this wall
-    const seen = new Set(), uniq = x.items.filter(p => !p.own && !seen.has(p.id) && seen.add(p.id));
+    const seen = new Set(), uniq = x.items.filter(p => p && !p.own && !seen.has(p.id) && seen.add(p.id));
     q('#wallPagePosters').closest('.wall-page-section').hidden = !uniq.length;
     q('#wallPagePosters').innerHTML = uniq.map(p => `<a class="wall-page-poster" href="product.html?id=${encodeURIComponent(p.id)}"><img src="${escapeHTML(img(p))}" alt="" loading="lazy" referrerpolicy="no-referrer"><span>${escapeHTML(p.name || 'InkWave poster')}</span></a>`).join('');
     q('#wallPagePostersCount').textContent = `${uniq.length} DESIGN${uniq.length === 1 ? '' : 'S'}`;
@@ -586,13 +631,22 @@
   }
   // Ready-made wall page (#wall/<id>): the customer's own build is kept aside and restored on leaving.
   function openWallPage(id) {
+    loadSetupImgs(id);
     const x = setupList().find(k => String(k.id) === String(id));
     if (!x) return false;
     if (!pageState.open || pageState.mode === 'layout') snapshotBuilder();
     if (!showPage('setup')) return false;
     pageState.id = x.id;
     renderWallPage(x);
-    applySetup(x.id, { stay: true });
+    if (x.complete) { pageState.pending = null; applySetup(x.id, { stay: true }); }
+    else {                                        // posters still loading: show the empty wall meanwhile
+      pageState.pending = x.id;
+      wall.run++; wall.busy.clear(); wall.theme = null;
+      wall.layoutId = x.l.id; wall.setup = { id: x.id, name: x.name || x.l.name };
+      wall.spots = Array(x.l.spots.length).fill(null);
+      renderPicker(); render();
+      q('#wallHint').textContent = 'Loading this wall’s posters…';
+    }
     playEta();
     q('#wallPageScroll').scrollTop = 0;
     return true;
@@ -717,7 +771,7 @@
 
   function applySetup(id, opts = {}) {
     const x = setupList().find(k => String(k.id) === String(id));
-    if (!x) return;
+    if (!x || !x.complete) return;
     wall.run++; wall.busy.clear(); wall.theme = null;
     wall.layoutId = x.l.id;
     wall.setup = { id: x.id, name: x.name || x.l.name };
@@ -764,10 +818,12 @@
         ...Array.from({ length: s.rows - 1 }, (_, r) => `<i class="wall-cut h" style="top:${pct(r + 1, s.rows)}"></i>`)
       ].join('') : '';
       const label = s.split ? `${s.cols * s.rows}× A3` : s.size + (s.land ? ' ↔' : '');
-      return `<button type="button" class="wall-spot ${got ? 'filled' : ''} ${got && got.catalog ? 'catalog' : ''} ${busy ? 'busy' : ''} size-${s.size} ${s.split ? 'split' : ''}" data-wall-spot="${i}"
+      const qa = s.q ? ` data-q="${s.q.join(',')}" data-ar="${(s.h / s.w).toFixed(4)}"` : '';
+      const lt = got && window.inkwaveWallLight ? window.inkwaveWallLight(s) : '';
+      return `<button type="button" class="wall-spot ${got ? 'filled' : ''} ${got && got.catalog ? 'catalog' : ''} ${busy ? 'busy' : ''} size-${s.size} ${s.split ? 'split' : ''}${s.q ? ' wm-q' : ''}" data-wall-spot="${i}"${qa}
         style="left:${s.x}%;top:${s.y}%;width:${s.bw}%;height:${s.bh}%"
         aria-label="Spot ${i + 1}, ${s.split ? `${s.cols * s.rows}-piece ${s.size} split` : s.size}${got ? ', photo added' : ', empty'}">
-        ${got ? `<img src="${escapeHTML(got.preview || got.display || (got.product && typeof optimizedImageUrl === 'function' ? optimizedImageUrl(got.product.image || '', 700) : '') || '')}" alt="" referrerpolicy="no-referrer">` : `<span class="wall-spot-empty"><b>+</b><small>${label}</small></span>`}
+        ${got ? `<img src="${escapeHTML(got.preview || got.display || (got.product && typeof optimizedImageUrl === 'function' ? optimizedImageUrl(got.product.image || '', 700) : '') || '')}" alt="" referrerpolicy="no-referrer">${lt}` : `<span class="wall-spot-empty"><b>+</b><small>${label}</small></span>`}
         ${cuts}<em>${i + 1}</em>${got && got.lowRes && !got.catalog ? '<span class="wall-lowres">LOW RES</span>' : ''}${busy ? '<span class="wall-spot-loading">…</span>' : ''}${got && got.state === 'loading' ? '<span class="wall-spot-prep"></span>' : ''}${got && got.state === 'failed' ? '<span class="wall-spot-failed">TAP TO SWAP</span>' : ''}
       </button>`;
     }).join('');
@@ -940,7 +996,11 @@
     // The catalog loads after this script; show ready-made walls once it arrives.
     let last = '', tries = 0;
     const sig = () => `${catalog().length}|${JSON.stringify((typeof siteData !== 'undefined' && siteData?.settings?.wallSetups) || [])}|${JSON.stringify((typeof siteData !== 'undefined' && siteData?.settings?.wallPrices) || {})}`;
-    const t = setInterval(() => { const n = sig(); if (n !== last) { last = n; applyAdminPrices(); renderIdeas(); renderSetups(); animateLayoutCards(); renderHero(); if (pageState.waiting && openWallPage(pageState.waiting)) pageState.waiting = null; } if (++tries > 40) clearInterval(t); }, 750);
+    const check = () => { const n = sig() + (typeof siteData !== 'undefined' && siteData && siteData.__live ? '|live' : ''); if (n !== last) { last = n; applyAdminPrices(); renderIdeas(); renderSetups(); animateLayoutCards(); renderHero(); refreshOpenWall(); } };
+    // Fast checks while the page starts, then slower ones (the store can take a while on a slow phone network).
+    const tick = () => { check(); setTimeout(tick, ++tries < 80 ? 500 : 3000); };
+    setTimeout(tick, 300);
+    window.addEventListener('inkwave-site-data', check);
     routeWall();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

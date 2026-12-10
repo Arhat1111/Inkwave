@@ -18,8 +18,10 @@ const paymentApi=path=>`${PAYMENT_API_BASE}${path.startsWith('/')?path:`/${path}
 const STORE_API_BASE=String(window.INKWAVES_PAYMENT_API_BASE||'').replace(/\/$/,'');
 const storeApiUrl=path=>`${STORE_API_BASE}${path.startsWith('/')?path:`/${path}`}`;
 async function firebaseSiteData(base){
-  if(!window.INKWAVES_FIREBASE){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Firebase did not load.')),10000);window.addEventListener('inkwaves-firebase-ready',()=>{clearTimeout(timer);resolve()},{once:true})})}
-  return window.INKWAVES_FIREBASE.loadMergedData(base);
+  // A first visit on a slow phone network can take well over 10 s to fetch the Firebase SDK, so wait longer
+  // (the store waits for it rather than giving up), and try the catalog read twice.
+  if(!window.INKWAVES_FIREBASE){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Firebase did not load.')),60000);window.addEventListener('inkwaves-firebase-ready',()=>{clearTimeout(timer);resolve()},{once:true});window.addEventListener('inkwaves-firebase-error',()=>{clearTimeout(timer);reject(new Error('Firebase did not load.'))},{once:true})})}
+  try{return await window.INKWAVES_FIREBASE.loadMergedData(base)}catch(e){await new Promise(r=>setTimeout(r,1500));return window.INKWAVES_FIREBASE.loadMergedData(base)}
 }
 async function checkoutPost(action,nodePath,payload){if(!PAYMENT_API_BASE && location.hostname && !['localhost','127.0.0.1'].includes(location.hostname)){throw new Error('Payment backend is not connected yet. Deploy the included InkWave Cloudflare Worker and paste its URL into payment-config.js.');}const candidates=PAYMENT_API_BASE?[paymentApi(nodePath)]:[`api.php?action=${encodeURIComponent(action)}`,paymentApi(nodePath)];let last=null;for(const url of candidates){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});const j=await r.json().catch(()=>({}));if(r.ok)return j;last=new Error(j.error||'Checkout request failed.')}catch(e){last=e}}throw last||new Error('Checkout backend is unavailable.')}
 async function assertPaymentBackendReady(){if(!PAYMENT_API_BASE)throw new Error('Secure checkout is not connected.');let r,j;try{r=await fetch(paymentApi('/health'),{cache:'no-store'});j=await r.json().catch(()=>({}));}catch(e){throw new Error('Secure payment service is currently unreachable. Please try again.');}if(!r.ok||!j?.ok)throw new Error('Secure payment service is currently unavailable. Please try again.');if(state.cart.some(isWallItem)&&!(Array.isArray(j.features)&&j.features.includes('custom-wall'))){throw new Error('Custom walls are not switched on at checkout yet. Please try again in a few minutes.')}if(String(j.version||'')!=='11.1'){console.error('InkWave payment backend version mismatch:',j);throw new Error('Secure checkout backend is still on an older version. Deploy the matching V11.1 Cloudflare Worker before taking orders.');}return j;}
@@ -105,10 +107,11 @@ function mapElements(){Object.assign(els,{productGrid:$('#productGrid'),emptySta
 async function loadSite(){
   siteData=window.INKWAVE_DEFAULT_DATA?clone(window.INKWAVE_DEFAULT_DATA):null;
   if((location.protocol==='http:'||location.protocol==='https:')&&siteData){
-    try{siteData=await firebaseSiteData(siteData)}catch(e){console.error(e);throw e}
+    try{siteData=await firebaseSiteData(siteData);siteData.__live=true}catch(e){console.error(e);throw e}
   }
   if(!siteData)throw new Error('Store data missing.');
   products=shuffleProducts(siteData.products||[]);applySiteContent();renderSlider();renderOffers();renderCategories();renderFilters();renderProducts();renderReviews();setupReviewMediaLoading();renderCart();renderPolaroidBuilder();bindEvents();
+  try{window.dispatchEvent(new CustomEvent('inkwave-site-data'))}catch(e){}
   if(new URLSearchParams(location.search).get('cart')==='1')setTimeout(openCart,120)
 }
 function applySiteContent(){const s=window.inkwaveFreshCopy?window.inkwaveFreshCopy(siteData.settings||{}):(siteData.settings||{});const set=(id,v)=>{const e=$(id);if(e&&v!==undefined)e.textContent=v};set('#announcement',s.announcement);{const a=$('#homeAnnouncement');if(a){const t=String(s.announcement||'').trim();a.textContent=t||`FREE DELIVERY ON ${formatINR(ORDER_POLICY.freeDeliveryAbove)}+ · CASH ON DELIVERY AVAILABLE`}}set('#heroKicker',s.heroKicker);set('#heroTitle',s.heroTitle);set('#heroAccent',s.heroAccent);set('#heroDescription',s.heroDescription);set('#mHeroKicker',s.heroKicker);set('#mHeroTitle',s.heroTitle);set('#mHeroAccent',s.heroAccent);set('#mHeroDescription',s.heroDescription);set('#customTitle',s.customTitle);set('#customDescription',s.customDescription);set('#categoriesTitle',s.categoriesTitle);set('#shopTitle',s.shopTitle);set('#aboutTitle',s.aboutTitle);set('#aboutBody',s.aboutBody);if($('#footerEmail'))$('#footerEmail').href=`mailto:${s.email||'helloinkwave.in@gmail.com'}`;if($('#footerInstagram'))$('#footerInstagram').href=s.instagram||'https://instagram.com/inkwavesnitk'}
