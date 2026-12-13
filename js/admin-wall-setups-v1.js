@@ -296,24 +296,26 @@
   async function importTitles(file, label) {
     let j; try { j = JSON.parse(await file.text()); } catch { say('That is not a titles file.'); return; }
     if (j.kind !== 'inkwave-wall-titles' || !Array.isArray(j.posters)) { say('That is not an InkWave titles file.'); return; }
-    if (!fb()?.loadWallMedia) { say('Firebase is not ready yet. Wait a moment and try again.'); return; }
+    if (j.posters.some(p => p && p.media) && !fb()?.loadWallMedia) { say('Firebase is not ready yet. Wait a moment and try again.'); return; }
     const old = label.firstChild.textContent;
     const walls = store() || [], cats = new Set((data.categories || []).map(c => c.id));
     // genres: the file only fills walls that have none yet
     Object.entries(j.walls || {}).forEach(([id, g]) => { const x = walls.find(k => k.id === id); if (x && !x.genre && cats.has(g)) x.genre = g; });
     const wallOf = media => walls.find(x => (x.spots || []).includes(`img:${media}`));
     const done = listedIds(), taken = new Set(productsList().map(p => p.id));
+    const doneFiles = new Set(productsList().map(p => p.fromFile).filter(Boolean));
     const sizes = () => Object.fromEntries(['A6', 'A5', 'A4', 'A3'].filter(k => data.commerce?.sizes?.[k]).map(k => [k, { enabled: true, price: Number(data.commerce.sizes[k].price) || 0 }]));
-    const todo = j.posters.filter(p => p && p.media && p.name && !done.has(p.media));
+    // entries point at a wall image (media) or carry their own compressed image (image + key)
+    const todo = j.posters.filter(p => p && p.name && (p.media ? !done.has(p.media) : (String(p.image || '').startsWith('data:image/') && p.key && !doneFiles.has(p.key))));
     let added = 0, skipped = 0;
     try {
-      await loadOwn(todo.map(p => p.media), (n, t) => { label.firstChild.textContent = `LOADING ${n} / ${t}… `; });
+      await loadOwn(todo.filter(p => p.media).map(p => p.media), (n, t) => { label.firstChild.textContent = `LOADING ${n} / ${t}… `; });
       for (const p of todo) {
-        const x = wallOf(p.media), img = own.get(p.media), category = (x && x.genre) || p.category;
+        const x = p.media ? wallOf(p.media) : null, img = p.media ? own.get(p.media) : p.image, category = (x && x.genre) || p.category;
         if (!img || !category || !cats.has(category)) { skipped++; continue; }
         const slug = String(p.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 55) || 'poster';
         let id = slug, n = 2; while (taken.has(id)) id = `${slug}-${n++}`; taken.add(id);
-        data.products.push({ id, name: p.name, category, image: img, badge: '', description: p.description || '', sizes: sizes(), fromWall: p.media });
+        data.products.push({ id, name: p.name, category, image: img, badge: '', description: p.description || '', sizes: sizes(), ...(p.media ? { fromWall: p.media } : { fromFile: p.key }) });
         added++;
       }
     } finally { label.firstChild.textContent = old; }
