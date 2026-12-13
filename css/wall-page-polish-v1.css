@@ -1,0 +1,54 @@
+/* Wall page: buy button under the price, value line, trust badges,
+   "make it yours" callout, neon sticky bar on phones. */
+
+/* value per poster */
+.wp-per{margin:8px 0 0;font-size:13px;color:#333}
+.wp-per b{color:#0c0c0c}
+
+/* buttons right under the price */
+.wp-cta{display:grid;grid-template-columns:1fr;gap:8px;margin:14px 0 0;max-width:460px}
+.wp-buy,.wp-edit{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 18px;border:1.5px solid #0c0c0c;border-radius:8px;font:700 12.5px/1 var(--sans,'Inter',Arial,sans-serif);letter-spacing:.07em;text-transform:uppercase;cursor:pointer;color:#0c0c0c}
+.wp-buy{background:var(--lime,#d9ff00);font-size:13.5px;box-shadow:0 3px 0 #0c0c0c}
+.wp-buy:hover{background:#c8ef00}
+.wp-buy:active{transform:translateY(2px);box-shadow:0 1px 0 #0c0c0c}
+.wp-edit{background:#f7f3ea;min-height:46px}
+.wp-edit:hover{background:#efe9dc}
+#wallPage[data-mode="layout"] .wp-edit{display:none}
+.wp-cta + .wall-page-ship{margin:10px 0 14px}
+
+/* trust badges */
+.wp-badges{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px;padding:0;max-width:460px}
+.wp-badges li{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e1ddd2;border-radius:8px;background:#fbfaf6;min-width:0}
+.wp-badges svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:#0c0c0c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wp-badges span{font-size:10.5px;line-height:1.2;font-weight:600;color:#222}
+
+/* make-it-yours callout above the wall */
+.wp-yours{margin:0 0 14px;padding:16px 18px;border:1.5px solid #0c0c0c;border-radius:10px;background:var(--lime,#d9ff00)}
+.wp-yours-kicker{margin:0;font-family:var(--display);font-size:clamp(22px,2.4vw,30px);line-height:1;letter-spacing:-.01em;text-transform:uppercase;color:#0c0c0c}
+.wp-yours-text{margin:8px 0 12px;font-size:13.5px;line-height:1.45;color:#1b1b1b;max-width:60ch}
+.wp-steps{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0}
+.wp-steps li{display:inline-flex;align-items:center;gap:7px;padding:6px 11px 6px 6px;background:#0c0c0c;color:#fff;border-radius:999px;font-size:11.5px;font-weight:600;letter-spacing:.02em}
+.wp-steps li b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--lime,#d9ff00);color:#0c0c0c;font-size:11px}
+.wp-steps li+li::before{content:"→";margin:0 4px 0 -2px;color:#fff;opacity:.7}
+#wallPage[data-mode="layout"] .wp-only-setup,#wallPage:not([data-mode="layout"]) .wp-only-layout{display:none}
+.wall-page-editor.wp-flash .wall-builder-panel{animation:wpFlash 1.1s ease}
+@keyframes wpFlash{0%{box-shadow:0 0 0 0 rgba(217,255,0,0)}30%{box-shadow:0 0 0 6px rgba(217,255,0,.9)}100%{box-shadow:0 0 0 0 rgba(217,255,0,0)}}
+
+/* sticky purchase bar (phones only; the bottom nav is hidden on this page) */
+.wall-page-sticky .wp-sticky-buy{background:var(--lime,#d9ff00)!important;color:#0c0c0c!important;border:1.5px solid #0c0c0c!important;border-radius:8px!important;font-weight:800!important;letter-spacing:.05em!important}
+.wall-page-sticky small{color:#1d7a3a!important}
+
+@media (max-width:760px){
+  .wp-cta{max-width:none}
+  .wp-buy{min-height:50px}
+  .wp-badges{max-width:none;gap:6px}
+  .wp-badges li{padding:8px 7px;gap:6px}
+  .wp-badges svg{flex-basis:19px;width:19px;height:19px}
+  .wp-badges span{font-size:9.5px}
+  .wp-yours{padding:13px 14px}
+  .wp-yours-kicker{font-size:22px}
+  .wp-yours-text{font-size:12.5px}
+  .wp-steps li{font-size:10.5px;padding:5px 9px 5px 5px}
+  .wp-steps li+li::before{display:none}
+}
+.wall-page-sticky small{white-space:nowrap;letter-spacing:.04em!important;font-size:8.5px!important}

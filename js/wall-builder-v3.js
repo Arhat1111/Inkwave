@@ -577,7 +577,7 @@
   function similarSetups(x) {
     const cats = new Set(x.items.filter(Boolean).map(p => p.category));
     return setupList().filter(k => k.id !== x.id)
-      .map(k => ({ k, score: (k.l.id === x.l.id ? 2 : 0) + k.items.filter(p => p && cats.has(p.category)).length / k.items.length * 3 + (Math.abs(k.l.price - x.l.price) < 150 ? 1 : 0) }))
+      .map(k => ({ k, score: (x.genre && k.genre === x.genre ? 20 : 0) + (k.l.id === x.l.id ? 2 : 0) + k.items.filter(p => p && cats.has(p.category)).length / Math.max(1, k.items.length) * 3 + (Math.abs(k.l.price - x.l.price) < 150 ? 1 : 0) }))
       .sort((a, b) => b.score - a.score).map(o => o.k).slice(0, 10);
   }
   function setupCardHTML(x, img) {
@@ -612,14 +612,23 @@
     box.querySelectorAll('[data-wpg-dot]').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.wpgDot))));
     sync();
   }
+  function perPosterText(l) {
+    const v = l.price / Math.max(1, l.posters), t = (Math.round(v * 100) / 100).toFixed(2).replace(/\.00$/, '');
+    return `<b>${l.posters} premium posters</b> · just ₹${t} per poster`;
+  }
+  function stickyLabel(l) { return `${l.posters} POSTERS · ${l.price >= freeAt() ? 'FREE DELIVERY' : 'COD AVAILABLE'}`; }
   function renderWallPage(x) {
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
     renderGallery(x.gallery, x.l.aspect);          // only photos the admin uploaded; the card picture stays on the card
     q('#wallPageCrumbMid').textContent = 'Ready-made walls';
-    q('#wallPageStickyLabel').textContent = 'READY-MADE WALL';
+    q('#wallPageStickyLabel').textContent = stickyLabel(x.l);
+    q('#wallPagePer').innerHTML = perPosterText(x.l);
     q('#wallPageSimilarKicker').textContent = 'KEEP BROWSING';
-    q('#wallPageSimilarTitle').textContent = 'SIMILAR WALLS';
+    { const cats = (typeof siteData !== 'undefined' && Array.isArray(siteData?.categories)) ? siteData.categories : [];
+      const g = x.genre && cats.find(c => c.id === x.genre);
+      const same = x.genre ? setupList().filter(k => k.id !== x.id && k.genre === x.genre).length : 0;
+      q('#wallPageSimilarTitle').textContent = g && same >= 2 ? `MORE ${String(g.name).toUpperCase()} WALLS` : 'SIMILAR WALLS'; }
     q('#wallPageCrumb').textContent = x.name || l.name;
     q('#wallPageLayout').textContent = `READY-MADE · ${l.name.toUpperCase()}`;
     q('#wallPageTitle').textContent = x.name || l.name;
@@ -793,7 +802,8 @@
     q('#wallPageWas').textContent = formatINR(l.separate);
     q('#wallPageSave').textContent = `SAVE ${formatINR(l.separate - l.price)}`;
     q('#wallPageStickyPrice').textContent = formatINR(l.price);
-    q('#wallPageStickyLabel').textContent = l.name.toUpperCase();
+    q('#wallPageStickyLabel').textContent = stickyLabel(l);
+    q('#wallPagePer').innerHTML = perPosterText(l);
     q('#wallPageShip').innerHTML = free ? '<b>FREE DELIVERY</b> · cash on delivery available' : `₹69 delivery, <b>free once your bag reaches ${formatINR(freeAt())}</b> · cash on delivery available`;
     q('#wallPageDesc').textContent = describeLayout(l);
     q('#wallPageFacts').innerHTML = [
@@ -891,8 +901,9 @@
     q('#addWallToBag').disabled = !ready() || wall.busy.size > 0;
     q('#wallProgressBar').style.width = `${(done / n) * 100}%`;
     q('#wallClear').hidden = done === 0;
-    const sticky = q('[data-wall-page-customise]');
-    if (sticky) sticky.textContent = ready() && !wall.busy.size ? 'ADD TO BAG →' : (preparing() ? 'PREPARING PRINTS…' : 'FILL EVERY SPOT ↑');
+    document.querySelectorAll('[data-wall-page-customise]').forEach(b => {
+      b.textContent = ready() && !wall.busy.size ? 'ADD WALL TO BAG →' : (preparing() ? 'PREPARING PRINTS…' : `FILL EVERY SPOT ${b.dataset.arrow || '↑'}`);
+    });
     const banner = q('#wallSetupBanner');
     if (banner) {
       const onSetup = wall.setup && wall.spots.some(x => x && x.catalog);
@@ -1003,6 +1014,7 @@
       const lg = e.target.closest('[data-layout-go]'); if (lg) return goToLayout(lg.dataset.layoutGo);
       if (e.target.closest('[data-wall-page-close]')) return leaveWallPage();
       if (e.target.closest('[data-wall-page-bag]')) { if (typeof openCart === 'function') openCart(); return; }
+      if (e.target.closest('[data-wall-page-edit]')) { const ed = q('#wallPageEditor'); ed?.scrollIntoView({ behavior: 'smooth', block: 'start' }); ed?.classList.remove('wp-flash'); void ed?.offsetWidth; ed?.classList.add('wp-flash'); return; }
       if (e.target.closest('[data-wall-page-customise]')) { if (ready() && !wall.busy.size) addToBag(); else q('#wallPageEditor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const a = e.target.closest('[data-setup-scroll]');
       if (a) { const g = q('#wallSetupGrid'); g?.scrollBy({ left: Number(a.dataset.setupScroll) * g.clientWidth * 0.92, behavior: 'smooth' }); }
