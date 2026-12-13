@@ -1,0 +1,25 @@
+/* Phone hero: customer review photos fall top-to-bottom in two columns,
+   the same motion as the laptop hero. Replaces the fixed hero-wall picture
+   and the sideways "Real walls" strip. */
+.m-hero-wall{display:none}
+@media (max-width:760px){
+  .m-hero-art{display:none!important}
+  #real-walls{display:none!important}
+  .m-hero-wall{display:block;position:absolute;z-index:-1;top:50px;right:0;width:45%;height:calc(100% - 112px);overflow:hidden;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(90deg,transparent 0,#000 12%),linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);
+    mask-composite:intersect}
+  .m-polaroid-wall{position:absolute;inset:-70px 6px -70px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;transform:rotate(3deg);transform-origin:center}
+  .m-polaroid-wall .polaroid-lane{min-width:0;overflow:hidden}
+  .m-polaroid-wall .polaroid-run{display:flex;flex-direction:column;gap:8px;animation:polaroid-fall 30s linear infinite;will-change:transform}
+  .m-polaroid-wall .lane-2 .polaroid-run{animation-duration:36s;animation-delay:-12s}
+  .m-polaroid-wall .polaroid-card{padding:4px 4px 6px;box-shadow:0 5px 12px rgba(0,0,0,.12)}
+  .m-polaroid-wall .polaroid-copy{padding:4px 1px 0}
+  .m-polaroid-wall .polaroid-copy strong{font-family:var(--sans,Arial,sans-serif);font-size:7.5px;font-weight:700;letter-spacing:.02em;line-height:1.15}
+  .m-polaroid-wall .polaroid-copy span{display:none}
+  .m-polaroid-wall .pw-stars{display:block;font-style:normal;font-size:7px;color:#e5a100;letter-spacing:.5px;margin-bottom:2px}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){
+  .m-polaroid-wall .polaroid-run{animation-play-state:paused!important;transform:translateY(-12%)}
+}
