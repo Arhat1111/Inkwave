@@ -1,0 +1,40 @@
+/* Homepage polish: shorter phone header, neon "Build your wall" CTA,
+   bigger and straighter hero photos with a lighter fade. */
+
+/* ---------- hero buttons ---------- */
+.hero-actions .button-neon,.m-btn-neon{background:var(--lime,#d9ff00)!important;color:#0c0c0c!important;border-color:#0c0c0c!important}
+.hero-actions .button-neon:hover{background:#c8ef00!important}
+.hero-actions .button-cream,.m-btn-cream{background:#f7f3ea!important;color:#0c0c0c!important;border-color:#0c0c0c!important}
+.hero-actions .button-cream:hover{background:#efe9dc!important}
+
+/* ---------- laptop hero wall: two larger, straighter columns ---------- */
+.polaroid-wall{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px!important;transform:rotate(1deg)!important;inset:-160px 26px -160px!important}
+.polaroid-wall .polaroid-run{gap:22px}
+.polaroid-tilt-0{transform:rotate(-.8deg)}
+.polaroid-tilt-1{transform:rotate(.6deg)}
+.polaroid-tilt-2{transform:rotate(-.3deg)}
+.polaroid-tilt-3{transform:rotate(.9deg)}
+.polaroid-fade{height:34px!important}
+.polaroid-fade-top{background:linear-gradient(rgba(236,236,230,.7),rgba(236,236,230,0))!important}
+.polaroid-fade-bottom{background:linear-gradient(rgba(236,236,230,0),rgba(236,236,230,.7))!important}
+.polaroid-copy strong{font-size:clamp(16px,1.45vw,22px)}
+.polaroid-copy span{font-size:9px}
+
+@media (max-width:760px){
+  /* ---------- phone header: ~22% shorter, logo stays big ---------- */
+  .site-header,.site-header-clean{height:56px!important}
+  .site-header-clean .navbar-wordmark{height:44px}
+  .site-header-clean .navbar-wordmark img{height:24px!important;width:auto!important}
+  .menu-button{width:32px!important;padding:6px!important}
+  .menu-button span{margin:5px 0!important;height:1.5px}
+  .site-header-clean .cart-button{width:34px!important;height:34px!important}
+  .site-header-clean .cart-button svg{width:19px!important;height:19px!important}
+  .site-header-clean .cart-button span{width:18px!important;height:18px!important;font-size:7.5px!important}
+  .mobile-menu{top:56px!important}
+
+  /* ---------- phone hero wall: straighter cards, lighter fade ---------- */
+  .m-polaroid-wall{transform:rotate(1deg)!important}
+  .m-hero-wall{width:47%!important;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%),linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%)!important;
+    mask-image:linear-gradient(90deg,transparent 0,#000 7%),linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%)!important}
+}
