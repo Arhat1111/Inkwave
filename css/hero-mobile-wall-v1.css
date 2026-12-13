@@ -23,3 +23,8 @@
 @media (max-width:760px) and (prefers-reduced-motion:reduce){
   .m-polaroid-wall .polaroid-run{animation-play-state:paused!important;transform:translateY(-12%)}
 }
+
+/* checkout: the panel must scroll on laptops (an older rule set overflow:hidden) */
+.checkout-modal{overflow-y:auto!important;overscroll-behavior:contain;max-height:calc(100dvh - 28px)}
+/* express delivery note under the delivery animation */
+.eta-note{margin:10px 0 0;font-size:11px;line-height:1.45;color:#555}

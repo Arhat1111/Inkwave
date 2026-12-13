@@ -758,9 +758,9 @@
     resizeSpots(prev); renderPicker(); renderIdeas(); render();
   }
 
-  // ---------- estimated delivery (always today + N days, N = settings.deliveryDays or 5) ----------
+  // ---------- express delivery for prepaid orders: today + 5 days (latest of the 4–5 day window) ----------
   function etaDate() {
-    const days = (typeof siteData !== 'undefined' && Number(siteData?.settings?.deliveryDays)) || 5;
+    const days = 5;
     const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + days);
     return d;
   }
