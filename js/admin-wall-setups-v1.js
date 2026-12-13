@@ -24,6 +24,7 @@
   const productsList = () => (typeof data !== 'undefined' && data && Array.isArray(data.products)) ? data.products : [];
   const product = id => productsList().find(p => String(p.id) === String(id));
   const thumb = (src, w = 360) => String(src || '').includes('drive.google.com/thumbnail') ? String(src).replace(/([?&]sz=)w\d+/, `$1w${w}`) : String(src || '');
+  const catName = id => ((typeof data !== 'undefined' && data && data.categories) || []).find(c => c.id === id)?.name || id;
   const layoutOf = x => layouts().find(l => l.id === x.layout) || layouts()[0];
   const prices = () => { if (!data.settings.wallPrices || typeof data.settings.wallPrices !== 'object') data.settings.wallPrices = {}; return data.settings.wallPrices; };
   const applyPrices = () => { if (typeof data !== 'undefined' && data && window.inkwaveApplyWallPrices) { data.settings = data.settings || {}; window.inkwaveApplyWallPrices(prices()); } };
@@ -254,6 +255,71 @@
     return out;
   }
   window.inkwaveMakeWallCover = makeCover;
+
+  // ---- Wall posters -> individual shop products ----
+  const wallPosterIds = () => [...new Set((store() || []).flatMap(x => (x.spots || []).filter(isOwn).map(ownId)))];
+  const listedIds = () => new Set(productsList().map(p => p.fromWall).filter(Boolean));
+  async function loadOwn(ids, tick) {
+    const need = ids.filter(id => !own.get(id));
+    for (let k = 0; k < need.length; k += 24) {
+      const m = await fb().loadWallMedia(need.slice(k, k + 24)); Object.entries(m).forEach(([a, v]) => v && own.set(a, v));
+      tick && tick(Math.min(need.length, k + 24), need.length);
+    }
+  }
+  async function smallCopy(src, px = 200) {
+    const im = await loadImg(src); const r = Math.min(1, px / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * r)); c.height = Math.max(1, Math.round(im.naturalHeight * r));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/webp', 0.72);
+  }
+  async function exportPosters(btn) {
+    if (!fb()?.loadWallMedia) { say('Firebase is not ready yet. Wait a moment and try again.'); return; }
+    const old = btn.textContent;
+    try {
+      const ids = wallPosterIds();
+      await loadOwn(ids, (n, t) => { btn.textContent = `LOADING ${n} / ${t}…`; });
+      const posters = {};
+      for (let k = 0; k < ids.length; k++) { if (own.get(ids[k])) posters[ids[k]] = await smallCopy(own.get(ids[k])); if (k % 20 === 0) btn.textContent = `PREPARING ${k} / ${ids.length}…`; }
+      const prods = [];
+      const plist = productsList().filter(p => !p.fromWall);
+      if (fb().loadProductMedia) { try { const m = await fb().loadProductMedia(plist.filter(p => !String(p.image || '').startsWith('data:')).map(p => p.id)); plist.forEach(p => { const v = m[p.id]; const img = typeof v === 'string' ? v : v?.image; if (img && !p.image) p.image = img; }); } catch {} }
+      for (const p of plist) { let t = ''; try { if (String(p.image || '').startsWith('data:')) t = await smallCopy(p.image, 120); } catch {} prods.push({ id: p.id, name: p.name, category: p.category, thumb: t }); }
+      const out = { kind: 'inkwave-wall-posters', version: 1, made: new Date().toISOString(),
+        categories: (data.categories || []).map(c => ({ id: c.id, name: c.name })),
+        walls: (store() || []).map(x => ({ id: x.id, name: x.name, tagline: x.tagline, description: x.description, layout: x.layout, genre: x.genre || '', spots: x.spots })),
+        listed: [...listedIds()], posters, products: prods };
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+      a.download = `inkwave-wall-posters-${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); a.remove();
+      say(`Downloaded ${Object.keys(posters).length} wall posters. Send this file to Claude to get titles and descriptions.`);
+    } catch (e) { console.error(e); say(e.message || 'Could not prepare the poster file.'); }
+    finally { btn.textContent = old; }
+  }
+  async function importTitles(file, label) {
+    let j; try { j = JSON.parse(await file.text()); } catch { say('That is not a titles file.'); return; }
+    if (j.kind !== 'inkwave-wall-titles' || !Array.isArray(j.posters)) { say('That is not an InkWave titles file.'); return; }
+    if (!fb()?.loadWallMedia) { say('Firebase is not ready yet. Wait a moment and try again.'); return; }
+    const old = label.firstChild.textContent;
+    const walls = store() || [], cats = new Set((data.categories || []).map(c => c.id));
+    // genres: the file only fills walls that have none yet
+    Object.entries(j.walls || {}).forEach(([id, g]) => { const x = walls.find(k => k.id === id); if (x && !x.genre && cats.has(g)) x.genre = g; });
+    const wallOf = media => walls.find(x => (x.spots || []).includes(`img:${media}`));
+    const done = listedIds(), taken = new Set(productsList().map(p => p.id));
+    const sizes = () => Object.fromEntries(['A6', 'A5', 'A4', 'A3'].filter(k => data.commerce?.sizes?.[k]).map(k => [k, { enabled: true, price: Number(data.commerce.sizes[k].price) || 0 }]));
+    const todo = j.posters.filter(p => p && p.media && p.name && !done.has(p.media));
+    let added = 0, skipped = 0;
+    try {
+      await loadOwn(todo.map(p => p.media), (n, t) => { label.firstChild.textContent = `LOADING ${n} / ${t}… `; });
+      for (const p of todo) {
+        const x = wallOf(p.media), img = own.get(p.media), category = (x && x.genre) || p.category;
+        if (!img || !category || !cats.has(category)) { skipped++; continue; }
+        const slug = String(p.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 55) || 'poster';
+        let id = slug, n = 2; while (taken.has(id)) id = `${slug}-${n++}`; taken.add(id);
+        data.products.push({ id, name: p.name, category, image: img, badge: '', description: p.description || '', sizes: sizes(), fromWall: p.media });
+        added++;
+      }
+    } finally { label.firstChild.textContent = old; }
+    if (typeof renderAll === 'function') renderAll(); else render();
+    say(`${added} posters added to the shop${skipped ? ` (${skipped} skipped: give their wall a genre first, then import again)` : ''}. Press Save all changes to publish.`);
+  }
   let coverBusy = false;
   async function makeCovers(btn) {
     if (coverBusy) return;
@@ -311,7 +377,10 @@
       return `<div class="ws-starter"><div><strong>${esc(st.name)} starter</strong><span>Adds the ${l.posters}-print ${esc(l.name)} wall (${esc(l.short)}) with its posters and ${st.photos.length} product photos, uploaded to Firebase for you. Check it, then press Save all changes.</span></div><button type="button" data-ws-starter="${esc(st.layout)}">+ Add ${esc(st.name.replace(/^The InkWave /, ''))} wall</button></div>`; }).join('');
     const stale = list.filter(needsCover).length;
     const covers = stale ? `<div class="ws-starter ws-covers"><div><strong>⚡ ${stale} wall${stale === 1 ? '' : 's'} need a card picture</strong><span>Makes one small finished picture of each wall for the homepage, so it loads fast. Press it after adding or changing posters, then press Save all changes.</span></div><button type="button" data-ws-covers>Make card pictures</button></div>` : '';
-    root.innerHTML = pricesHTML() + covers + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
+    const ids = wallPosterIds(), left = ids.filter(id => !listedIds().has(id)).length, noGenre = list.filter(x => !x.genre).length;
+    const shop = ids.length ? `<div class="ws-starter ws-shop"><div><strong>🛍 Wall posters in the shop: ${ids.length - left} of ${ids.length} listed</strong><span>${noGenre ? `${noGenre} wall${noGenre === 1 ? ' has' : 's have'} no genre yet: pick one in each wall (Edit → Genre). ` : ''}1) Download the poster file and send it to Claude for titles and descriptions. 2) Import the titles file it gives back: every poster becomes a product in its wall's genre. Then Save all changes.</span></div>
+      <div class="ws-shop-btns"><button type="button" data-ws-export>1 · Download poster file</button><label class="ws-import">2 · Import titles file<input type="file" data-ws-import accept="application/json,.json" hidden></label></div></div>` : '';
+    root.innerHTML = pricesHTML() + covers + shop + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
       '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>');
     checkShapes(root);
   }
@@ -328,7 +397,7 @@
         <button type="button" class="ws-thumb" data-ws-toggle="${esc(x.id)}">${(x.gallery || []).length && own.get(ownId(x.gallery[0])) ? `<img class="ws-thumb-photo" src="${esc(own.get(ownId(x.gallery[0])))}" alt="">` : window.inkwaveWallMock(l, imgs)}</button>
         <div class="ws-meta">
           <strong>${esc(x.name || 'Untitled wall')}</strong>
-          <span>${esc(l.name)} · ${l.posters} posters · ₹${l.price}</span>
+          <span>${esc(l.name)} · ${l.posters} posters · ₹${l.price}${x.genre ? ` · ${esc(catName(x.genre))}` : ' · <b style="color:#b3261e">no genre</b>'}</span>
           <span class="ws-state ${complete ? (x.active !== false ? 'live' : 'off') : 'draft'}">${complete ? (x.active !== false ? 'LIVE ON WEBSITE' : 'HIDDEN') : `DRAFT · ${filled}/${total} spots filled`}</span>
         </div>
         <div class="ws-actions">
@@ -342,6 +411,7 @@
         <div class="ws-fields">
           <div><label>Name shown on the website</label><input data-ws-field="name" value="${esc(x.name)}" placeholder="e.g. Midnight Garage"></div>
           <div><label>Short line (optional)</label><input data-ws-field="tagline" value="${esc(x.tagline)}" placeholder="e.g. Classic cars in black, white and gold"></div>
+          <div><label>Genre (shop category)</label><select data-ws-field="genre"><option value="">— choose a genre —</option>${cats.map(c => `<option value="${esc(c.id)}" ${c.id === x.genre ? 'selected' : ''}>${esc(c.name || c.id)}</option>`).join('')}</select></div>
           <div><label>Layout</label><select data-ws-field="layout">${layouts().map(k => `<option value="${k.id}" ${k.id === l.id ? 'selected' : ''}>${esc(k.name)} · ${k.posters} posters · ₹${k.price}</option>`).join('')}</select></div>
           <div class="ws-check"><label><input type="checkbox" data-ws-field="active" ${x.active !== false ? 'checked' : ''}> Show on website</label></div>
           <div class="ws-wide ws-gallery"><label>Product photos (optional): shown first on the wall page and on the homepage card. Customers swipe through them in this order.</label>
@@ -411,6 +481,7 @@
     }
     if (t.closest('[data-ws-starter]')) { addStarter(t.closest('[data-ws-starter]')); return; }
     if (t.closest('[data-ws-covers]')) { makeCovers(t.closest('[data-ws-covers]')); return; }
+    if (t.closest('[data-ws-export]')) { exportPosters(t.closest('[data-ws-export]')); return; }
     const gm = t.closest('[data-ws-gmove]');
     if (gm) { const x = setupById(gm), k = +gm.dataset.wsGmove; if (x && k > 0) { [x.gallery[k - 1], x.gallery[k]] = [x.gallery[k], x.gallery[k - 1]]; render(); } return; }
     const gd = t.closest('[data-ws-gdel]');
@@ -460,6 +531,7 @@
       const x = setupById(f); if (!x) return;
       const k = f.dataset.wsField;
       if (k === 'active') x.active = f.checked;
+      else if (k === 'genre') { x.genre = f.value; render(); }
       else if (k === 'layout') { x.layout = f.value; fit(x); render(); }
       else { x[k] = f.value; const c = f.closest('.ws-card')?.querySelector('.ws-meta strong'); if (c && k === 'name') c.textContent = f.value || 'Untitled wall'; }
       if (k === 'active') render();
@@ -470,6 +542,7 @@
   document.addEventListener('change', e => {
     if (e.target.id === 'wsPickCat') { pickCat = e.target.value; renderPicker(); }
     if (e.target.matches('[data-ws-gallery]')) { const x = setupById(e.target); if (x) addGallery(x, [...e.target.files], e.target.closest('label')); return; }
+    if (e.target.matches('[data-ws-import]')) { const f = e.target.files[0]; if (f) importTitles(f, e.target.closest('label')); e.target.value = ''; return; }
     if (e.target.matches('[data-ws-bulk]')) { const x = setupById(e.target); if (x) bulkFill(x, [...e.target.files], e.target.closest('label')); return; }
     if (e.target.id === 'wsOwnFile') { const f = e.target.files[0]; if (f) useImage(async () => f, e.target.closest('label'), 'SAVING IMAGE…'); }
   });

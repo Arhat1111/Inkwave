@@ -490,10 +490,11 @@
     const id = x.coverId, have = id && wallImgs.get(id), src = escapeHTML(have || x.l.card || x.l.image);
     return `<span class="wall-setup-photo${have ? ' own' : ''}"${id ? ` data-cover="${escapeHTML(id)}"` : ''} style="--wsp:url('${src}')"><img src="${src}" alt="${escapeHTML(x.name || x.l.name)}" loading="lazy" decoding="async"></span>`;
   }
+  let setupGenre = '';
   function renderSetups() {
     const sec = q('#wall-setups'), grid = q('#wallSetupGrid');
     if (!sec || !grid) return;
-    const list = setupList();
+    let list = setupList();
     const loaded = typeof siteData !== 'undefined' && siteData && siteData.__live;
     const pendingCards = rawSetups().filter(x => x && x.active !== false).length - list.length;
     // Until the store has loaded (or while card photos are still on their way) show placeholder cards.
@@ -505,6 +506,18 @@
       return;
     }
     sec.hidden = false;
+    // Genre chips (the shop categories the admin gave the walls)
+    const chips = q('#wallSetupGenres');
+    const cats = (typeof siteData !== 'undefined' && Array.isArray(siteData?.categories)) ? siteData.categories : [];
+    const genres = [...new Set(list.map(x => x.genre).filter(Boolean))].map(id => ({ id, name: (cats.find(c => c.id === id) || {}).name || id, n: list.filter(x => x.genre === id).length }));
+    if (setupGenre && !genres.some(g => g.id === setupGenre)) setupGenre = '';
+    if (chips) {
+      chips.hidden = genres.length < 2;
+      const html = `<button type="button" class="${setupGenre ? '' : 'on'}" data-setup-genre="">All walls <small>${list.length}</small></button>` + genres.map(g => `<button type="button" class="${g.id === setupGenre ? 'on' : ''}" data-setup-genre="${escapeHTML(g.id)}">${escapeHTML(g.name)} <small>${g.n}</small></button>`).join('');
+      if (chips.innerHTML !== html) chips.innerHTML = html;
+      if (!chips.dataset.bound) { chips.dataset.bound = '1'; chips.addEventListener('click', e => { const b = e.target.closest('[data-setup-genre]'); if (!b) return; setupGenre = b.dataset.setupGenre; renderSetups(); grid.scrollTo({ left: 0 }); }); }
+    }
+    if (setupGenre) list = list.filter(x => x.genre === setupGenre);
     const setupSig = JSON.stringify(list.map(x => [x.id, x.name, x.tagline, x.l.id, x.l.price, x.coverId]));
     if (setupSig === grid.dataset.sig) return;
     grid.dataset.sig = setupSig;

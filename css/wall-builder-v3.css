@@ -325,3 +325,10 @@ html.wall-page-open,html.wall-page-open body{overflow:hidden}
 .wall-setup-photo[data-cover]:not(.own) img{opacity:.92}
 /* never let anything make the whole page slide sideways on phones */
 html,body{overflow-x:clip}
+
+/* Genre chips above the ready-made walls */
+.wall-setup-genres{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding-bottom:2px}
+.wall-setup-genres::-webkit-scrollbar{display:none}
+.wall-setup-genres button{flex:none;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:8px 13px;border-radius:999px;cursor:pointer}
+.wall-setup-genres button small{opacity:.6;font-weight:700;margin-left:3px}
+.wall-setup-genres button.on{background:#d9ff00;border-color:#d9ff00;color:#111}
