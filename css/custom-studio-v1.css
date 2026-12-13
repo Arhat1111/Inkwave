@@ -1,0 +1,54 @@
+/* Custom poster studio inside the product modal (only when .cp-on) */
+#productModal.cp-on .modal-mockup-slider,
+#productModal.cp-on #uploadBox{display:none!important}
+#productModal.cp-on .modal-media{display:flex!important;flex-direction:column;justify-content:center;min-height:0!important;padding:22px!important;background:#f3f1ec!important}
+#productModal.cp-on #modalTitle{font-size:clamp(34px,4vw,56px)}
+
+.cp-studio{display:flex;flex-direction:column;gap:14px;width:100%}
+.cp-studio[hidden]{display:none}
+.cp-stage{display:grid;place-items:center;height:min(58vh,500px);padding:10px 0}
+.cp-paper{--cp-ratio:210 / 297;position:relative;aspect-ratio:var(--cp-ratio);height:100%;max-width:100%;background:#fff;border-radius:2px;
+  box-shadow:0 1px 0 rgba(0,0,0,.06),0 18px 40px -12px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.08);overflow:hidden;transition:aspect-ratio .25s ease;touch-action:none}
+.cp-paper[data-orient="landscape"]{height:auto;width:100%;max-height:100%}
+.cp-paper.cp-has{cursor:grab}
+.cp-paper.cp-has:active{cursor:grabbing}
+.cp-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.cp-drop{position:absolute;inset:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+  border:2px dashed #c9c6bd;border-radius:10px;background:repeating-linear-gradient(135deg,#fbfaf7 0 12px,#f6f4ef 12px 24px);cursor:pointer;padding:16px;transition:border-color .15s,background .15s}
+.cp-drop:hover,.cp-paper.cp-over .cp-drop{border-color:#111;background:#f2f7c9}
+.cp-drop[hidden]{display:none}
+.cp-drop-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#dcff00;color:#111;margin-bottom:6px;box-shadow:0 0 0 1px #111}
+.cp-drop-icon svg{width:28px;height:28px}
+.cp-drop strong{font-size:15px;font-weight:700;letter-spacing:.01em;color:#111}
+.cp-drop-sub{font-size:12px;color:#555}
+.cp-drop small{font-size:10px;letter-spacing:.06em;color:#888;text-transform:uppercase;margin-top:4px}
+.cp-tag{position:absolute;left:10px;bottom:10px;z-index:2;background:rgba(17,17,17,.82);color:#fff;font-size:10px;font-weight:600;letter-spacing:.06em;padding:5px 8px;border-radius:4px;pointer-events:none}
+.cp-drag-tip{position:absolute;right:10px;bottom:10px;z-index:2;background:rgba(255,255,255,.9);color:#111;font-size:10px;font-weight:600;padding:5px 8px;border-radius:4px;pointer-events:none}
+.cp-drag-tip[hidden],.cp-tools[hidden],.cp-foot[hidden]{display:none}
+
+.cp-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cp-seg{display:inline-flex;border:1px solid #111;border-radius:999px;overflow:hidden;background:#fff}
+.cp-seg button{border:0;background:transparent;padding:8px 13px;font-size:11px;font-weight:600;letter-spacing:.02em;color:#111;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.cp-seg button+button{border-left:1px solid #111}
+.cp-seg button.active{background:#111;color:#fff}
+.cp-ico{display:inline-block;border:1.6px solid currentColor;border-radius:1px}
+.cp-ico-p{width:8px;height:11px}
+.cp-ico-l{width:11px;height:8px}
+
+.cp-foot{display:flex;flex-direction:column;gap:8px}
+.cp-hint{margin:0;font-size:12px;line-height:1.4;padding:8px 10px;border-radius:6px;text-align:center}
+.cp-hint[data-level="good"]{background:#e9f7d6;color:#245b00}
+.cp-hint[data-level="ok"]{background:#fff6d6;color:#6b5200}
+.cp-hint[data-level="low"]{background:#ffe3dc;color:#8a2400}
+.cp-file{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
+.cp-file-name{color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cp-change{flex:0 0 auto;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:#111}
+
+@media (max-width:760px){
+  #productModal.cp-on .modal-media{padding:14px!important}
+  .cp-stage{height:min(48vh,400px);padding:4px 0}
+  .cp-seg button{padding:7px 10px;font-size:10.5px}
+  #productModal.cp-on #modalTitle{font-size:34px}
+}
+.cp-art[hidden]{display:none!important}
+.cp-stage:has(.cp-paper[data-orient="landscape"]){height:auto;min-height:0}
