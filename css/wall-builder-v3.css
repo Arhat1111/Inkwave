@@ -320,3 +320,8 @@ html.wall-page-open,html.wall-page-open body{overflow:hidden}
 .wall-setup-skel .wall-setup-info i:last-child{width:45%}
 @keyframes wsSkel{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.wall-setup-skel .wall-setup-art,.wall-setup-skel .wall-setup-info i{animation:none}}
+/* Ready-made cards: the wall's own card picture fades in over the layout's room picture */
+.wall-setup-photo img{transition:opacity .25s}
+.wall-setup-photo[data-cover]:not(.own) img{opacity:.92}
+/* never let anything make the whole page slide sideways on phones */
+html,body{overflow-x:clip}

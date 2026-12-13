@@ -48,3 +48,5 @@
 .wall-canvas .wall-spot .wm-light{position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:multiply}
 .wall-canvas .wall-spot em{z-index:3}
 .wall-canvas .wall-spot .wall-cut{z-index:2}
+/* no slide-in: a tilted frame must appear in place, not animate from the corner */
+.wall-canvas .wall-spot.wm-q,.wall-canvas .wall-spot.wm-q.q-fit{transition:box-shadow .15s!important}

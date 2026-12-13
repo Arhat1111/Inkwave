@@ -400,13 +400,29 @@
       Object.entries(m).forEach(([k, v]) => v && wallImgs.set(k, v));
       // anything that did not come back is asked for again a little later
       const gone = need.filter(id => !wallImgs.has(id));
-      if (gone.length) setTimeout(() => { gone.forEach(id => wallImgAsked.delete(id)); renderSetups(); }, 8000);
+      if (gone.length) setTimeout(() => { gone.forEach(id => wallImgAsked.delete(id)); document.querySelectorAll('[data-cover]:not([data-painted])').forEach(el => gone.includes(el.dataset.cover) && coverIO && coverIO.observe(el)); }, 8000);
+      paintCovers();
       clearTimeout(wallImgsTimer);
-      wallImgsTimer = setTimeout(() => { renderSetups(); refreshOpenWall(); }, 40);
+      wallImgsTimer = setTimeout(() => { if (pageState.open || pageState.waiting) refreshOpenWall(); }, 40);
     }).catch(() => need.forEach(id => wallImgAsked.delete(id)));
   }
-  function loadCardImgs(raw) {
-    fetchWallImgs(raw.filter(x => x && x.active !== false).flatMap(x => { const g = imgIds(x.gallery); return g.length ? [g[0]] : imgIds(x.spots); }));
+  // A card's picture: the small card picture made in the admin panel, else its first product photo.
+  const coverId = x => imgIds([x.cover])[0] || imgIds(x.gallery)[0] || '';
+  const coverIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return; coverIO.unobserve(e.target); fetchWallImgs([e.target.dataset.cover]);
+  }), { rootMargin: '300px 600px' }) : null;
+  function paintCovers(root = document) {
+    root.querySelectorAll('[data-cover]').forEach(el => {
+      const src = wallImgs.get(el.dataset.cover); if (!src || el.dataset.painted) return;
+      el.dataset.painted = '1'; el.style.setProperty('--wsp', `url('${src}')`);
+      const im = el.querySelector('img'); if (im) im.src = src;
+      el.classList.add('own');
+    });
+  }
+  function watchCovers(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-cover]').forEach(el => { if (wallImgs.has(el.dataset.cover)) return; if (coverIO) coverIO.observe(el); else fetchWallImgs([el.dataset.cover]); });
+    paintCovers(root);
   }
   function loadSetupImgs(id) {
     const x = rawSetups().find(k => k && String(k.id) === String(id));
@@ -414,7 +430,6 @@
   }
   function setupList() {
     const raw = rawSetups();
-    loadCardImgs(raw);
     const byId = new Map(catalog().map(p => [String(p.id), p]));
     return raw.filter(x => x && x.active !== false).map(x => {
       const l = layouts.find(k => k.id === x.layout);
@@ -427,8 +442,7 @@
       const complete = items.every(Boolean);
       // Product photos uploaded in the admin panel (shown first on the wall page); those still loading are skipped.
       const gallery = imgIds(x.gallery).map(id => wallImgs.get(id)).filter(Boolean).map((src, k) => ({ src, alt: `${x.name || l.name} · photo ${k + 1}` }));
-      if (!gallery.length && !complete) return null;   // nothing to show on its card yet
-      return { ...x, l, items, complete, gallery: gallery.length ? gallery : null };
+      return { ...x, l, items, complete, gallery: gallery.length ? gallery : null, coverId: coverId(x) };
     }).filter(Boolean);
   }
   // A wall page opened before its posters arrived fills its editor as soon as they do.
@@ -441,9 +455,10 @@
     if (pageState.pending === x.id && x.complete) { pageState.pending = null; applySetup(x.id, { stay: true }); }
   }
   // Card art: a built-in wall shows its photo; the others draw the layout with their posters.
-  function setupArt(x, img, fitStyle) {
-    if (x.gallery && x.gallery.length) { const src = escapeHTML(x.gallery[0].src); return `<span class="wall-setup-photo" style="--wsp:url('${src}')"><img src="${src}" alt="${escapeHTML(x.gallery[0].alt || '')}" loading="lazy" decoding="async"></span>`; }
-    return `<span class="wall-setup-fit" style="${fitStyle(x.l)}">${window.inkwaveWallMock(x.l, x.items.map(img))}</span>`;
+  // Card art: the layout's room picture at once, swapped for the wall's own card picture when it arrives.
+  function setupArt(x) {
+    const id = x.coverId, have = id && wallImgs.get(id), src = escapeHTML(have || x.l.card || x.l.image);
+    return `<span class="wall-setup-photo${have ? ' own' : ''}"${id ? ` data-cover="${escapeHTML(id)}"` : ''} style="--wsp:url('${src}')"><img src="${src}" alt="${escapeHTML(x.name || x.l.name)}" loading="lazy" decoding="async"></span>`;
   }
   function renderSetups() {
     const sec = q('#wall-setups'), grid = q('#wallSetupGrid');
@@ -460,24 +475,16 @@
       return;
     }
     sec.hidden = false;
-    const setupSig = JSON.stringify(list.map(x => [x.id, x.name, x.tagline, x.l.id, x.l.price, x.gallery ? x.gallery[0].src.length + x.gallery[0].src.slice(-24) : x.items.map(p => p.id + (p.image ? 1 : 0)).join()])) + pendingCards;
+    const setupSig = JSON.stringify(list.map(x => [x.id, x.name, x.tagline, x.l.id, x.l.price, x.coverId]));
     if (setupSig === grid.dataset.sig) return;
     grid.dataset.sig = setupSig;
     const hb = q('#heroWallsButton');
     if (hb) { hb.href = list.length ? '#wall-setups' : '#build-wall'; hb.textContent = list.length ? 'SHOP WALLS' : 'BUILD A WALL'; }
     if (!list.length) return;
-    const missing = list.filter(x => !x.gallery).flatMap(x => x.items).filter(p => p && !p.own && !p.image && !setupMediaAsked.has(p.id));
-    if (missing.length && typeof hydrateProductMedia === 'function') {
-      missing.forEach(p => setupMediaAsked.add(p.id));
-      hydrateProductMedia(missing).then(renderSetups).catch(() => {});
-    }
-    const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
-    // Every card gets the same square art box; the wall is centred inside it.
-    const fitStyle = l => l.aspect >= 1.25 ? 'width:100%' : `width:${(l.aspect / 1.25 * 100).toFixed(1)}%`;
     grid.classList.toggle('few', list.length <= 3);
     const count = q('#wallSetupCount'); if (count) count.textContent = `${list.length} WALL${list.length === 1 ? '' : 'S'}`;
     grid.innerHTML = list.map(x => `<button type="button" class="wall-setup-card" data-wall-setup="${escapeHTML(x.id)}" aria-label="${escapeHTML(x.name || x.l.name)}, ${formatINR(x.l.price)}. Open in the wall builder">
-      <span class="wall-setup-art">${setupArt(x, img, fitStyle)}</span>
+      <span class="wall-setup-art">${setupArt(x)}</span>
       <span class="wall-setup-info">
         <strong>${escapeHTML(x.name || x.l.name)}</strong>
         ${x.tagline ? `<span class="wall-setup-tag">${escapeHTML(x.tagline)}</span>` : ''}
@@ -488,14 +495,11 @@
     requestAnimationFrame(setupSliderState);
     if (!grid.dataset.prefetch) {
       grid.dataset.prefetch = '1';
-      const pre = e => { const c = e.target.closest?.('[data-wall-setup]'); if (c) loadSetupImgs(c.dataset.wallSetup); };
-      grid.addEventListener('pointerenter', pre, true); grid.addEventListener('touchstart', pre, { passive: true, capture: true }); grid.addEventListener('focusin', pre);
+      // with a mouse, start loading a wall's posters when the pointer rests on its card
+      let hov = 0;
+      grid.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const c = e.target.closest?.('[data-wall-setup]'); clearTimeout(hov); if (c) hov = setTimeout(() => loadSetupImgs(c.dataset.wallSetup), 350); });
     }
-    grid.querySelectorAll('.wall-setup-card').forEach(card => {
-      const x = list.find(k => String(k.id) === card.dataset.wallSetup);
-      const art = card.querySelector('.wall-setup-art');
-      if (x && art && !x.gallery) animateCard(art, x.l, [{ label: '✎ SWAP ANY POSTER', images: x.items.map(img) }], { pill: 'READY-MADE WALL', blank: 700, hold: 3400 });
-    });
+    watchCovers(grid);
   }
   // Slider arrows + progress for the ready-made row
   function setupSliderState() {
@@ -534,9 +538,8 @@
       .sort((a, b) => b.score - a.score).map(o => o.k).slice(0, 10);
   }
   function setupCardHTML(x, img) {
-    const fitStyle = l => l.aspect >= 1.25 ? 'width:100%' : `width:${(l.aspect / 1.25 * 100).toFixed(1)}%`;
     return `<button type="button" class="wall-setup-card" data-wall-setup="${escapeHTML(x.id)}" aria-label="${escapeHTML(x.name || x.l.name)}, ${formatINR(x.l.price)}">
-      <span class="wall-setup-art">${setupArt(x, img, fitStyle)}</span>
+      <span class="wall-setup-art">${setupArt(x)}</span>
       <span class="wall-setup-info"><strong>${escapeHTML(x.name || x.l.name)}</strong>
         <small>${escapeHTML(x.l.name.replace(/ Wall$/, ''))} · ${x.l.posters} posters</small>
         <span class="wall-setup-price"><b>${formatINR(x.l.price)}</b><s>${formatINR(x.l.separate)}</s>${x.l.price >= freeAt() ? '<i>FREE DELIVERY</i>' : ''}</span>
@@ -569,7 +572,8 @@
   function renderWallPage(x) {
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
-    renderGallery(x.gallery, x.l.aspect);
+    const cov = x.coverId && wallImgs.get(x.coverId);
+    renderGallery(x.gallery || (cov ? [{ src: cov, alt: x.name || l.name }] : null), x.l.aspect);
     q('#wallPageCrumbMid').textContent = 'Ready-made walls';
     q('#wallPageStickyLabel').textContent = 'READY-MADE WALL';
     q('#wallPageSimilarKicker').textContent = 'KEEP BROWSING';
@@ -601,6 +605,7 @@
     const sim = similarSetups(x);
     q('#wallPageSimilarWrap').hidden = !sim.length;
     q('#wallPageSimilar').innerHTML = sim.map(k => setupCardHTML(k, img)).join('');
+    watchCovers(q('#wallPageSimilar'));
     const bag = q('#wallPageBagCount'); if (bag) bag.textContent = (state.cart || []).reduce((n, i) => n + (Number(i.quantity) || 1), 0);
   }
   function showPage(mode) {
@@ -766,6 +771,7 @@
     q('#wallPageSimilarTitle').textContent = 'READY-MADE WALLS';
     q('#wallPageSimilarWrap').hidden = !sim.length;
     q('#wallPageSimilar').innerHTML = sim.map(k => setupCardHTML(k, img)).join('');
+    watchCovers(q('#wallPageSimilar'));
     const bag = q('#wallPageBagCount'); if (bag) bag.textContent = (state.cart || []).reduce((n, i) => n + (Number(i.quantity) || 1), 0);
   }
 

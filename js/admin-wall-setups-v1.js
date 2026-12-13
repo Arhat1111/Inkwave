@@ -185,6 +185,98 @@
   let pick = null;                         // { id, spot } while the poster picker is open
   let pickQuery = '', pickCat = '';
 
+  // ---- Card pictures: one small finished image of each wall for the homepage ----
+  // (the website then downloads ~60 KB per card instead of every poster of every wall)
+  const coverSig = x => `${x.layout}|${(x.spots || []).join(',')}`;
+  const needsCover = x => { const l = layoutOf(x); return x.spots && x.spots.length === l.spots.length && x.spots.every(v => isOwn(v) || product(v)) && x.coverSig !== coverSig(x); };
+  const loadImg = (src, cors) => new Promise((res, rej) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('image')); im.src = src; });
+  function homography(q) {                       // unit square -> quad (Heckbert)
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = q;
+    const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+    let a, b, c, d, e, f, g = 0, h = 0;
+    if (Math.abs(sx) < 1e-9 && Math.abs(sy) < 1e-9) { a = x1 - x0; b = x3 - x0; c = x0; d = y1 - y0; e = y3 - y0; f = y0; }
+    else { const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, den = dx1 * dy2 - dx2 * dy1;
+      g = (sx * dy2 - dx2 * sy) / den; h = (dx1 * sy - sx * dy1) / den;
+      a = x1 - x0 + g * x1; b = x3 - x0 + h * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + h * y3; f = y0; }
+    return (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + c) / w, (d * u + e * v + f) / w]; };
+  }
+  function tri(ctx, img, s0, s1, s2, d0, d1, d2) {   // draw source triangle s -> dest triangle d
+    const [x0, y0] = s0, [x1, y1] = s1, [x2, y2] = s2, den = x0 * (y2 - y1) - x1 * y2 + x2 * y1 + (x1 - x2) * y0;
+    if (!den) return;
+    const m11 = -(y0 * (d2[0] - d1[0]) - y1 * d2[0] + y2 * d1[0] + (y1 - y2) * d0[0]) / den;
+    const m12 = (y1 * d2[1] + y0 * (d1[1] - d2[1]) - y2 * d1[1] + (y2 - y1) * d0[1]) / den;
+    const m21 = (x0 * (d2[0] - d1[0]) - x1 * d2[0] + x2 * d1[0] + (x1 - x2) * d0[0]) / den;
+    const m22 = -(x1 * d2[1] + x0 * (d1[1] - d2[1]) - x2 * d1[1] + (x2 - x1) * d0[1]) / den;
+    const dx = (x0 * (y2 * d1[0] - y1 * d2[0]) + y0 * (x1 * d2[0] - x2 * d1[0]) + (x2 * y1 - x1 * y2) * d0[0]) / den;
+    const dy = (x0 * (y2 * d1[1] - y1 * d2[1]) + y0 * (x1 * d2[1] - x2 * d1[1]) + (x2 * y1 - x1 * y2) * d0[1]) / den;
+    // grow the clip a hair so neighbouring triangles leave no seams
+    const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3, g = p => [p[0] + Math.sign(p[0] - cx) * 0.6, p[1] + Math.sign(p[1] - cy) * 0.6];
+    const [a, b, c] = [g(d0), g(d1), g(d2)];
+    ctx.save(); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.clip();
+    ctx.transform(m11, m12, m21, m22, dx, dy); ctx.drawImage(img, 0, 0); ctx.restore();
+  }
+  async function makeCover(x) {
+    const l = layoutOf(x), LONG = 720;
+    const W = l.aspect >= 1 ? LONG : Math.round(LONG * l.aspect), H = l.aspect >= 1 ? Math.round(LONG / l.aspect) : LONG;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(await loadImg(l.image), 0, 0, W, H);
+    for (let i = 0; i < l.spots.length; i++) {
+      const s = l.spots[i], v = x.spots[i];
+      let img; try { img = await loadImg(isOwn(v) ? own.get(ownId(v)) : thumb(product(v)?.image, 700), !isOwn(v)); } catch { continue; }
+      const q = s.q ? s.q.map((n, k) => n / 100 * (k % 2 ? H : W)) : null;
+      const bx = s.x / 100 * W, by = s.y / 100 * H, bw = s.bw / 100 * W, bh = s.bh / 100 * H;
+      const ar = q ? s.h / s.w : bh / bw;                              // frame shape (height / width)
+      const fw = Math.max(24, Math.round(q ? Math.hypot(q[2] - q[0], q[3] - q[1]) * 1.5 : bw * 1.5)), fh = Math.round(fw * ar);
+      const fr = document.createElement('canvas'); fr.width = fw; fr.height = fh;
+      const fc = fr.getContext('2d');
+      const r = Math.max(fw / img.naturalWidth, fh / img.naturalHeight);      // cover crop
+      fc.drawImage(img, (fw - img.naturalWidth * r) / 2, (fh - img.naturalHeight * r) / 2, img.naturalWidth * r, img.naturalHeight * r);
+      if (s.light) {                                                    // the room's light, like the website
+        const gr = fc.createLinearGradient(0, 0, 0, fh), c = a => `rgb(${a.map(n => Math.round(n * 255)).join(',')})`;
+        gr.addColorStop(0, c(s.light.slice(0, 3))); gr.addColorStop(1, c(s.light.slice(3)));
+        fc.globalCompositeOperation = 'multiply'; fc.fillStyle = gr; fc.fillRect(0, 0, fw, fh);
+      }
+      const pts = q ? [[q[0], q[1]], [q[2], q[3]], [q[4], q[5]], [q[6], q[7]]] : [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]];
+      ctx.save(); ctx.shadowColor = 'rgba(20,12,8,.32)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; ctx.fillStyle = '#222';
+      ctx.beginPath(); pts.forEach((p, k) => ctx[k ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.restore();
+      if (!q) { ctx.drawImage(fr, bx, by, bw, bh); continue; }
+      const map = homography(q), N = 8;
+      for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
+        const u0 = a / N, u1 = (a + 1) / N, v0 = b / N, v1 = (b + 1) / N;
+        const S = (u, v) => [u * fw, v * fh];
+        tri(ctx, fr, S(u0, v0), S(u1, v0), S(u1, v1), map(u0, v0), map(u1, v0), map(u1, v1));
+        tri(ctx, fr, S(u0, v0), S(u1, v1), S(u0, v1), map(u0, v0), map(u1, v1), map(u0, v1));
+      }
+    }
+    let out = '', qual = 0.82;
+    for (let k = 0; k < 6; k++) { out = cv.toDataURL('image/webp', qual); if (!out.startsWith('data:image/webp')) out = cv.toDataURL('image/jpeg', qual); if (out.length <= 120000) break; qual -= 0.08; }
+    return out;
+  }
+  window.inkwaveMakeWallCover = makeCover;
+  let coverBusy = false;
+  async function makeCovers(btn) {
+    if (coverBusy) return;
+    if (!fb()?.saveWallMedia) { say('Firebase is not ready yet. Wait a moment and try again.'); return; }
+    coverBusy = true;
+    const list = (store() || []).filter(needsCover);
+    let done = 0, failed = 0;
+    try {
+      for (const x of list) {
+        if (btn) btn.textContent = `MAKING ${done + failed + 1} OF ${list.length}…`;
+        try {
+          const need = x.spots.filter(isOwn).map(ownId).filter(id => !own.get(id));
+          if (need.length) { const m = await fb().loadWallMedia(need); Object.entries(m).forEach(([k, v]) => v && own.set(k, v)); }
+          const id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+          await fb().saveWallMedia(id, await makeCover(x));
+          x.cover = `img:${id}`; x.coverSig = coverSig(x); done++;
+        } catch (e) { console.error(e); failed++; }
+      }
+    } finally { coverBusy = false; }
+    render();
+    say(`${done} card picture${done === 1 ? '' : 's'} made${failed ? `, ${failed} could not be made` : ''}. Press Save all changes to publish them.`);
+  }
+
   function fit(x) {
     const l = layoutOf(x);
     x.layout = l.id;
@@ -217,7 +309,9 @@
     ensureOwn(); applyPrices();
     const starter = startersLeft().map(st => { const l = layouts().find(k => k.id === st.layout);
       return `<div class="ws-starter"><div><strong>${esc(st.name)} starter</strong><span>Adds the ${l.posters}-print ${esc(l.name)} wall (${esc(l.short)}) with its posters and ${st.photos.length} product photos, uploaded to Firebase for you. Check it, then press Save all changes.</span></div><button type="button" data-ws-starter="${esc(st.layout)}">+ Add ${esc(st.name.replace(/^The InkWave /, ''))} wall</button></div>`; }).join('');
-    root.innerHTML = pricesHTML() + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
+    const stale = list.filter(needsCover).length;
+    const covers = stale ? `<div class="ws-starter ws-covers"><div><strong>⚡ ${stale} wall${stale === 1 ? '' : 's'} need a card picture</strong><span>Makes one small finished picture of each wall for the homepage, so it loads fast. Press it after adding or changing posters, then press Save all changes.</span></div><button type="button" data-ws-covers>Make card pictures</button></div>` : '';
+    root.innerHTML = pricesHTML() + covers + starter + (list.length ? list.map((x, i) => card(x, i)).join('') :
       '<div class="ws-empty"><strong>No wall setups yet.</strong><p>Create one, choose a layout, then tap each frame to pick a poster from your catalog.</p></div>');
     checkShapes(root);
   }
@@ -316,6 +410,7 @@
       return;
     }
     if (t.closest('[data-ws-starter]')) { addStarter(t.closest('[data-ws-starter]')); return; }
+    if (t.closest('[data-ws-covers]')) { makeCovers(t.closest('[data-ws-covers]')); return; }
     const gm = t.closest('[data-ws-gmove]');
     if (gm) { const x = setupById(gm), k = +gm.dataset.wsGmove; if (x && k > 0) { [x.gallery[k - 1], x.gallery[k]] = [x.gallery[k], x.gallery[k - 1]]; render(); } return; }
     const gd = t.closest('[data-ws-gdel]');
