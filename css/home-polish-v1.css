@@ -38,3 +38,13 @@
     -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%),linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%)!important;
     mask-image:linear-gradient(90deg,transparent 0,#000 7%),linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%)!important}
 }
+
+/* ---------- three hero buttons ---------- */
+.hero-actions.hero-actions-3{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important;max-width:470px}
+.hero-actions.hero-actions-3 .button{padding:0 14px!important;white-space:nowrap;justify-content:center}
+.hero-actions.hero-actions-3 .button-neon{grid-column:1 / -1}
+.m-hero-actions.m-hero-actions-3{grid-template-columns:1fr 1fr}
+.m-hero-actions.m-hero-actions-3 .m-btn-neon{grid-column:1 / -1}
+/* land below the sticky header when a hero button scrolls to a section */
+#wall-setups,#categories,#custom{scroll-margin-top:84px}
+@media (max-width:760px){#wall-setups,#categories,#custom{scroll-margin-top:60px}}
