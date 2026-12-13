@@ -209,6 +209,12 @@
   }
   async function prepareCatalogSpot(i, entry, run) {
     const s = layout().spots[i];
+    const own = entry.product && entry.product.own && String(entry.product.image || '').startsWith('data:');
+    if (own && !s.split) {                 // InkWave's own ready-made poster: use it as it is, no slow re-encoding
+      wall.spots[i] = { preview: entry.product.image, pieces: [entry.product.image], lowRes: false, src: null, catalog: entry.catalog, display: entry.display, state: 'ready' };
+      scheduleRender();
+      return;
+    }
     try {
       const r = await prepareSpot(await productBlob(entry.product), s);
       if (wall.spots[i] !== entry || wall.run !== run) return;
@@ -220,7 +226,7 @@
       if (!wall.setup && (entry.retries || 0) < 3 && swapPoster(i, { quiet: true, retries: (entry.retries || 0) + 1 })) return;
       entry.state = 'failed';
     }
-    render();
+    scheduleRender();
   }
   function catalogEntry(p) {
     return { catalog: { id: p.id, name: p.name || 'InkWave poster' }, product: p, state: 'loading',
@@ -426,7 +432,9 @@
   }
   function loadSetupImgs(id) {
     const x = rawSetups().find(k => k && String(k.id) === String(id));
-    if (x) fetchWallImgs([...imgIds(x.gallery), ...imgIds(x.spots)]);
+    if (!x) return;
+    const ids = [...imgIds(x.spots), ...imgIds(x.gallery)];
+    for (let k = 0; k < ids.length; k += 4) fetchWallImgs(ids.slice(k, k + 4));
   }
   function setupList() {
     const raw = rawSetups();
@@ -451,8 +459,30 @@
     if (!pageState.open || pageState.mode !== 'setup') return;
     const x = setupList().find(k => String(k.id) === String(pageState.id));
     if (!x) return;
-    renderWallPage(x);
-    if (pageState.pending === x.id && x.complete) { pageState.pending = null; applySetup(x.id, { stay: true }); }
+    if (pageState.pending === x.id) fillPending(x);
+  }
+  function fillPending(x) {
+    if (wall.setup?.id !== x.id || wall.layoutId !== x.l.id) return;
+    let added = false;
+    x.items.forEach((p, i) => { if (p && !wall.spots[i]) { wall.spots[i] = catalogEntry(p); added = true; } });
+    if (x.complete) { pageState.pending = null; renderWallPage(x); q('#wallHint').textContent = ''; }
+    if (!added) return;
+    renderPicker(); scheduleRender();
+    const run = wall.run;
+    if (wall.prepping === run) return;                 // one worker per wall
+    wall.prepping = run;
+    (async () => {
+      try {
+        for (let again = true; again;) {
+          again = false;
+          for (let i = 0; i < wall.spots.length; i++) {
+            if (wall.run !== run) return;
+            const e = wall.spots[i];
+            if (e && e.catalog && e.state === 'loading') { await prepareCatalogSpot(i, e, run); again = true; }
+          }
+        }
+      } finally { if (wall.prepping === run) wall.prepping = 0; }
+    })();
   }
   // Card art: a built-in wall shows its photo; the others draw the layout with their posters.
   // Card art: the layout's room picture at once, swapped for the wall's own card picture when it arrives.
@@ -650,6 +680,7 @@
       wall.spots = Array(x.l.spots.length).fill(null);
       renderPicker(); render();
       q('#wallHint').textContent = 'Loading this wall’s posters…';
+      fillPending(x);
     }
     playEta();
     q('#wallPageScroll').scrollTop = 0;
@@ -809,7 +840,10 @@
     animateLayoutCards();
   }
 
+  let renderQueued = 0;
+  function scheduleRender() { if (renderQueued) return; renderQueued = requestAnimationFrame(() => { renderQueued = 0; render(); }); }
   function render() {
+    if (renderQueued) { cancelAnimationFrame(renderQueued); renderQueued = 0; }
     const l = layout();
     const n = l.spots.length, done = filled();
     const canvas = q('#wallCanvas');

@@ -96,8 +96,8 @@ async function readMediaDoc(kind, id) {
 async function loadMediaBatch(kind, ids) {
   const unique = [...new Set((ids || []).map(String).filter(Boolean))];
   const out = {};
-  for (let i = 0; i < unique.length; i += 12) {
-    const slice = unique.slice(i, i + 12);
+  for (let i = 0; i < unique.length; i += 40) {
+    const slice = unique.slice(i, i + 40);
     const rows = await Promise.all(slice.map(async id => [id, await readMediaDoc(kind, id)]));
     rows.forEach(([id, value]) => { if (value) out[id] = value; });
   }

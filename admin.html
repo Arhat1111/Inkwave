@@ -71,7 +71,7 @@ window.INKWAVE_DEFAULT_DATA = {"settings":{"announcement":"","heroKicker":"POSTE
   if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const s=document.createElement('script');
   s.type='module';
-  s.src='js/firebase-store-v104.js?v=113';
+  s.src='js/firebase-store-v104.js?v=114';
   s.onerror=function(){
     window.INKWAVES_FIREBASE_LOAD_ERROR=new Error('Firebase module could not be loaded.');
     window.dispatchEvent(new CustomEvent('inkwaves-firebase-error',{detail:{message:'Firebase module could not be loaded.'}}));
@@ -79,7 +79,7 @@ window.INKWAVE_DEFAULT_DATA = {"settings":{"announcement":"","heroKicker":"POSTE
   document.head.appendChild(s);
 })();
 </script>
-<script src="js/payment-config.js?v=110"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/wall-layouts-v3.js?v=22"></script><script src="js/admin-wall-setups-v1.js?v=18"></script><script src="js/admin-compress-v1.js?v=1"></script>
+<script src="js/payment-config.js?v=110"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/wall-layouts-v3.js?v=22"></script><script src="js/admin-wall-setups-v1.js?v=18"></script><script src="js/admin-compress-v1.js?v=2"></script>
 <script>
 const ADMIN_PASSWORD='InkWaves@2026'; // Used only by the legacy PHP order tools, never for Firebase login.
 let token='';

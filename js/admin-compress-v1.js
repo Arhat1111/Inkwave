@@ -15,7 +15,7 @@
   const TARGET = {
     product: { maxChars: 140000, maxWidth: 800, maxHeight: 1000 },
     category: { maxChars: 95000, maxWidth: 700, maxHeight: 875 },
-    wall: { maxChars: 110000, maxWidth: 700, maxHeight: 1000 },
+    wall: { maxChars: 62000, maxWidth: 560, maxHeight: 800 },
     wallPhoto: { maxChars: 240000, maxWidth: 1400, maxHeight: 1400 }
   };
   window.INKWAVE_IMAGE_TARGET = TARGET;
