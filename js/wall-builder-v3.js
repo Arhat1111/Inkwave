@@ -572,8 +572,7 @@
   function renderWallPage(x) {
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
-    const cov = x.coverId && wallImgs.get(x.coverId);
-    renderGallery(x.gallery || (cov ? [{ src: cov, alt: x.name || l.name }] : null), x.l.aspect);
+    renderGallery(x.gallery, x.l.aspect);          // only photos the admin uploaded; the card picture stays on the card
     q('#wallPageCrumbMid').textContent = 'Ready-made walls';
     q('#wallPageStickyLabel').textContent = 'READY-MADE WALL';
     q('#wallPageSimilarKicker').textContent = 'KEEP BROWSING';
