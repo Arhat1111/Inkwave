@@ -52,3 +52,14 @@
   .wp-steps li+li::before{display:none}
 }
 .wall-page-sticky small{white-space:nowrap;letter-spacing:.04em!important;font-size:8.5px!important}
+
+/* Title block and buy block are separate so phones can show: title → wall → price & buttons */
+.wall-page-top{grid-template-areas:"editor head" "editor buy" "editor details"!important}
+.wall-page-buy{grid-area:buy;min-width:0}
+@media (max-width:860px){
+  .wall-page-top{grid-template-columns:1fr!important;grid-template-areas:"head" "editor" "buy" "details"!important}
+  .wall-page-head{margin-bottom:12px}
+  .wall-page-head h1{margin-bottom:4px}
+  .wall-page-editor{display:flex;flex-direction:column}
+  .wall-page-editor .wp-yours{order:5;margin:14px 0 0}
+}
