@@ -736,7 +736,20 @@
     const run = wall.run;
     (async () => { for (let i = 0; i < wall.spots.length; i++) { if (wall.run !== run) return; const e = wall.spots[i]; if (e && e.catalog && e.state === 'loading') await prepareCatalogSpot(i, e, run); } })();
   }
+  // Ad and share links can arrive as "#wall/<id>?fbclid=..." or "#build-wall&utm_..." when a tracker
+  // appends to the end of the URL. Keep only the part before ? or & so the wall still opens.
+  function cleanHash() {
+    const h = location.hash, i = h.search(/[?&]/);
+    if (i < 1) return false;
+    history.replaceState(null, '', location.pathname + location.search + h.slice(0, i));
+    return true;
+  }
   function routeWall() {
+    const cleaned = cleanHash();
+    if (cleaned && !/^#(wall|layout)\//.test(location.hash)) {
+      const t = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+      if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 60);
+    }
     const m = location.hash.match(/^#wall\/(.+)$/), k = location.hash.match(/^#layout\/(.+)$/);
     if (m) { if (!openWallPage(decodeURIComponent(m[1]))) pageState.waiting = decodeURIComponent(m[1]); }
     else if (k) { if (!openLayoutPage(decodeURIComponent(k[1])) && pageState.open) closeWallPage(); }
