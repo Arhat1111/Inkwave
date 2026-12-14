@@ -75,6 +75,7 @@ function addCatalogProduct(productId){
   const cart=getCatalogCart();
   cart.push({key:`${product.id}-${Date.now()}-${Math.random().toString(16).slice(2)}`,id:product.id,name:product.name,image:product.image,quantity:1,options:{size,finish:'Matte Laminated'}});
   localStorage.setItem('inkwave-cart-v4',JSON.stringify(cart));
+  window.inkwavePixel?.addToCart({id:product.id,name:product.name,value:productPrice(product,size)});
   $('#productsCartCount').textContent=cart.reduce((s,i)=>s+(Number(i.quantity)||0),0);
   const button=document.querySelector(`[data-card-add="${CSS.escape(productId)}"]`);if(button){const old=button.textContent;button.textContent='ADDED ✓';button.classList.add('added');setTimeout(()=>{button.textContent=old;button.classList.remove('added')},1400)}
 }

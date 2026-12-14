@@ -618,6 +618,7 @@
   }
   function stickyLabel(l) { return `${l.posters} POSTERS · ${l.price >= freeAt() ? 'FREE DELIVERY' : 'COD AVAILABLE'}`; }
   function renderWallPage(x) {
+    window.inkwavePixel?.viewContent({ id: x.id, name: x.name || x.l.name, category: 'wall', value: x.l.price });
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
     const l = x.l, free = l.price >= freeAt();
     renderGallery(x.gallery, x.l.aspect);          // only photos the admin uploaded; the card picture stays on the card
@@ -789,6 +790,7 @@
     return `${l.name} is a ${l.posters}-poster wall${split ? `, built around one big centre print that spans ${split.cols * split.rows} ${split.size} sheets` : ''}, about ${l.feet} once it's up. Fill every spot with any InkWave poster, your own photos or Pinterest finds, see the finished wall before you order, and we print the whole set on 300 GSM matte laminated paper. One price for the whole wall: ${formatINR(l.separate - l.price)} less than buying the same posters one by one.`;
   }
   function renderLayoutPage(l) {
+    window.inkwavePixel?.viewContent({ id: `layout-${l.id}`, name: l.name, category: 'wall layout', value: l.price });
     const x = { l }, free = l.price >= freeAt();
     renderGallery(null);
     const img = p => (typeof optimizedImageUrl === 'function' ? optimizedImageUrl(p.image || '', 420) : p.image) || '';
@@ -958,6 +960,7 @@
     const photos = l.spots.flatMap((s, i) => wall.spots[i].pieces);
     if (photos.length !== l.posters) return showToast('Something went wrong preparing your prints. Please re-add one photo and try again.');
     const heroIndex = Math.max(0, l.spots.findIndex(s => s.split));
+    const pxId = wall.setup?.id || `layout-${l.id}`, pxName = wall.setup?.name || l.name;
     state.cart.push({
       key: `custom-wall-${l.id}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       id: `custom-wall-${l.id}`,
@@ -971,6 +974,7 @@
       options: { size: l.short, finish: wallFinish() }
     });
     saveCart();
+    window.inkwavePixel?.addToCart({ id: pxId, name: pxName, value: l.price });
     wall.run++; wall.theme = null; wall.setup = null;
     wall.spots = Array(l.spots.length).fill(null);
     renderIdeas(); render();

@@ -56,7 +56,7 @@ function renderMockups(){
 }
 function updateMockupSlider(){const track=$('#productMockupTrack');track.style.transform='none';$('#productMockupCounter').textContent=''}
 function changeMockup(){return}
-function render(){
+function render(){if(product&&String(product.id)===new URLSearchParams(location.search).get('id'))window.inkwavePixel?.viewContent({id:product.id,name:product.name,category:product.category,value:calcPrice()});
   document.title=`${product.name} — InkWave`;
   $('#productName').textContent=product.name;$('#crumbName').textContent=product.name;$('#productCategory').textContent=categoryName(product.category);$('#productDescription').textContent=product.description||'';
   if(product.badge){$('#productBadge').hidden=false;$('#productBadge').textContent=product.badge}
@@ -77,7 +77,7 @@ function renderRelated(){
 }
 function getCart(){try{return JSON.parse(localStorage.getItem('inkwave-cart-v4')||'[]')}catch{return[]}}
 function updateCartCount(){const n=getCart().reduce((s,i)=>s+(Number(i.quantity)||0),0);$('#productCartCount').textContent=n}
-function addToBag(){const cart=getCart();cart.push({key:`${product.id}-${Date.now()}-${Math.random().toString(16).slice(2)}`,id:product.id,name:product.name,image:product.image,quantity:1,options:{...selection}});localStorage.setItem('inkwave-cart-v4',JSON.stringify(cart));updateCartCount();$('#detailCartNote').innerHTML=`Added to your bag. <a href="index.html?cart=1"><strong>VIEW BAG →</strong></a>`;showToast('Added to your bag')}
+function addToBag(){const cart=getCart();cart.push({key:`${product.id}-${Date.now()}-${Math.random().toString(16).slice(2)}`,id:product.id,name:product.name,image:product.image,quantity:1,options:{...selection}});localStorage.setItem('inkwave-cart-v4',JSON.stringify(cart));window.inkwavePixel?.addToCart({id:product.id,name:product.name,value:calcPrice()});updateCartCount();$('#detailCartNote').innerHTML=`Added to your bag. <a href="index.html?cart=1"><strong>VIEW BAG →</strong></a>`;showToast('Added to your bag')}
 function showToast(msg){const t=$('#productToast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>t.classList.remove('show'),2600)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-choice]');if(b){selection[b.dataset.choice]=b.dataset.value;updatePrice();return}const d=e.target.closest('[data-mockup-dot]');if(d){mockupIndex=Number(d.dataset.mockupDot)||0;updateMockupSlider()}});
 $('#productMockupPrev').addEventListener('click',()=>changeMockup(-1));$('#productMockupNext').addEventListener('click',()=>changeMockup(1));$('#detailAddToBag').addEventListener('click',addToBag);

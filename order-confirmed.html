@@ -8,4 +8,27 @@ const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const isCod=new URLSearchParams(location.search).get('cod')==='1';
 if(isCod){document.title='Order Placed (Cash on Delivery) — InkWave';document.getElementById('confirmKicker').textContent='INKWAVE · CASH ON DELIVERY';document.getElementById('confirmTitle').innerHTML='ORDER<br>PLACED.';document.getElementById('confirmLead').textContent='Your Cash on Delivery order has been received. Nothing to pay now — keep the amount below ready for when it arrives.';document.getElementById('confirmNote').textContent='We will message you on WhatsApp (or call) to confirm this order before it is printed and shipped. Please reply to confirm — unconfirmed COD orders may be cancelled. Pay the delivery agent the amount shown when your parcel arrives.';}
 const fmt=v=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(v)||0);const qs=new URLSearchParams(location.search);const callbackOrderId=qs.get('order_id')||'';if(window.opener&&!window.opener.closed&&callbackOrderId){try{window.opener.postMessage({type:'inkwaves-razorpay-return',orderId:callbackOrderId},location.origin)}catch{}}let order=null;try{order=JSON.parse(localStorage.getItem('inkwaves-last-order-summary')||'null')}catch{}if(order){document.getElementById('confirmOrderId').textContent=order.id||callbackOrderId||'InkWave order';document.getElementById('confirmAmount').textContent=isCod?`${fmt(order.amount)} · pay on delivery`:fmt(order.amount);document.getElementById('confirmName').textContent=order.customer?.name||'Customer';document.getElementById('confirmContact').textContent=order.customer?.email||order.customer?.phone||'—';document.getElementById('confirmItems').innerHTML=(order.cart||[]).map(i=>`<li><span>${esc(i.name||'InkWave item')}</span><strong>${i.customType==='polaroid'?(Number(i.photoCount)||0)+' photos':(i.options?.size||'')} × ${Number(i.quantity)||1}</strong></li>`).join('');localStorage.removeItem('inkwave-cart-v4');localStorage.removeItem('inkwave-coupon-v4');}else if(callbackOrderId){document.getElementById('confirmOrderId').textContent=callbackOrderId;}
-</script></body></html>
+</script><script src="js/payment-config.js?v=110"></script>
+<script src="js/meta-pixel-v1.js?v=1"></script>
+<script>
+/* Meta Pixel Purchase: sent once per order, only for confirmed orders. */
+(function(){
+  var qs=new URLSearchParams(location.search),id=qs.get('order_id')||'';
+  if(!id||!window.inkwavePixel)return;
+  if(window.opener&&!window.opener.closed)return;          // Razorpay popup: the shop tab reports it after checking payment
+  if(inkwavePixel.flushPurchase(id)||inkwavePixel.hasFired(id))return;
+  if(qs.get('cod')==='1')return;                            // COD purchases are queued by the shop when the order is saved
+  // Razorpay opened in this same tab: ask the payment server before counting it
+  var sum=null;try{sum=JSON.parse(localStorage.getItem('inkwaves-last-order-summary')||'null')}catch(e){}
+  var base=String(window.INKWAVES_PAYMENT_API_BASE||'').trim().replace(/\/$/,'');
+  if(!sum||sum.id!==id||!sum.paymentLinkId||!base)return;
+  var u=new URL(base+'/api/order-status');u.searchParams.set('orderId',id);u.searchParams.set('paymentLinkId',sum.paymentLinkId);
+  fetch(u,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!j||j.paymentStatus!=='paid')return;
+    var cart=sum.cart||[];
+    inkwavePixel.queuePurchase({orderId:id,value:sum.amount,ids:cart.map(function(i){return i.id}),numItems:cart.reduce(function(s,i){return s+(Number(i.quantity)||1)},0),method:'online'});
+    inkwavePixel.flushPurchase(id);
+  }).catch(function(){});
+})();
+</script>
+</body></html>
