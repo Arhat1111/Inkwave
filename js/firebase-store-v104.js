@@ -175,6 +175,60 @@ function reviewId(review, index) {
   return current || `review-${String(index + 1).padStart(3,'0')}`;
 }
 
+// ---------- Catalog index ----------
+// settings/catalog-index (+ catalog-index-1, -2 … if the catalog outgrows one document) holds every
+// product and category as JSON text, so a visitor's phone makes 1–2 reads instead of ~1,000.
+// That keeps the site inside Firestore's free 50,000 reads a day and makes it load faster.
+const CATALOG_CHUNK_CHARS = 700000;
+function textHash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return `${(h >>> 0).toString(36)}:${str.length}`;
+}
+async function readCatalogIndex() {
+  const main = docData(await getDoc(doc(db, 'settings', 'catalog-index')));
+  if (!main || typeof main.json !== 'string') return null;
+  let products = JSON.parse(main.json);
+  const categories = JSON.parse(main.categoriesJson || '[]');
+  const parts = Math.max(1, Number(main.parts) || 1);
+  if (parts > 1) {
+    const rest = await Promise.all(Array.from({ length: parts - 1 }, (_, i) => getDoc(doc(db, 'settings', `catalog-index-${i + 1}`)).then(docData)));
+    for (const r of rest) {
+      if (!r || r.sig !== main.sig || typeof r.json !== 'string') return null;   // half-updated: use the collections
+      products = products.concat(JSON.parse(r.json));
+    }
+  }
+  if (!Array.isArray(products) || !Array.isArray(categories) || !products.length) return null;
+  return { products, categories };
+}
+let catalogIndexJob = null;
+async function writeCatalogIndex(products, categories) {
+  if (!isAdminUser()) return false;
+  if (catalogIndexJob) await catalogIndexJob.catch(() => {});
+  catalogIndexJob = (async () => {
+    const list = (products || []).map(p => clean(p));
+    const cats = (categories || []).map(c => clean(c));
+    const categoriesJson = JSON.stringify(cats);
+    // Signature ignores key order, so an unchanged catalog is never rewritten.
+    const sorted = v => Array.isArray(v) ? v.map(sorted) : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = sorted(v[k]), o), {}) : v;
+    const sig = textHash(JSON.stringify(sorted(list)) + '|' + JSON.stringify(sorted(cats)));
+    const cur = docData(await getDoc(doc(db, 'settings', 'catalog-index')));
+    if (cur && cur.sig === sig) return false;
+    const chunks = [[]]; let size = 0;
+    const bytes = new TextEncoder();               // Firestore's 1 MiB limit counts bytes, not characters
+    for (const p of list) {
+      const n = bytes.encode(JSON.stringify(p)).length + 1;
+      if (size + n > CATALOG_CHUNK_CHARS && chunks[chunks.length - 1].length) { chunks.push([]); size = 0; }
+      chunks[chunks.length - 1].push(p); size += n;
+    }
+    // Extra parts first, then the main document that points to them.
+    for (let i = 1; i < chunks.length; i++) await setDoc(doc(db, 'settings', `catalog-index-${i}`), { sig, json: JSON.stringify(chunks[i]) });
+    await setDoc(doc(db, 'settings', 'catalog-index'), { sig, parts: chunks.length, json: JSON.stringify(chunks[0]), categoriesJson, updatedAt: new Date().toISOString() });
+    return true;
+  })();
+  return catalogIndexJob;
+}
+
 async function loadMergedData(baseData, options = {}) {
   const includeAllMedia = Boolean(options.includeAllMedia);
   const base = clone(baseData || {
@@ -184,11 +238,19 @@ async function loadMergedData(baseData, options = {}) {
   try {
     const early = earlyStoreSnap;
     earlyStoreSnap = null;                 // reuse the early read once; later loads read fresh
-    const [products, categories, settingsSnap] = await Promise.all([
-      readCollection('products'),
-      readCollection('categories'),
+    // Shop pages read the whole catalog from settings/catalog-index (1–2 reads) instead of one
+    // read per poster (~1,000). The admin page always reads the real collections and keeps the
+    // index up to date.
+    const readCatalog = async () => {
+      const fast = IS_ADMIN_PAGE ? null : await readCatalogIndex().catch(() => null);
+      if (fast) return [fast.products, fast.categories];
+      return Promise.all([readCollection('products'), readCollection('categories')]);
+    };
+    const [[products, categories], settingsSnap] = await Promise.all([
+      readCatalog(),
       (early || Promise.resolve(null)).then(snap => snap || getDoc(doc(db, 'settings', 'store')))
     ]);
+    if (IS_ADMIN_PAGE) writeCatalogIndex(products, categories).catch(e => console.warn('Catalog index update skipped:', e));
 
     lastCatalogDocs = {
       products: clone(products),
@@ -432,6 +494,7 @@ async function saveWholeStore(data) {
     categories: clone(categoryMetadata.map((item,index) => ({...item, order:index})))
   };
   lastLoaded = clone(current);
+  try { await writeCatalogIndex(lastCatalogDocs.products, lastCatalogDocs.categories); } catch (e) { console.warn('Catalog index update skipped:', e); }
   ensureReviewWall(current.reviews).catch(e => console.warn('Review wall update skipped:', e));
   return clone(current);
 }
@@ -505,6 +568,7 @@ async function deleteProduct(productId) {
   mediaCache.product.set(id, null);
   lastCatalogDocs.products = (lastCatalogDocs.products || []).filter(p => String(p.id) !== id);
   if (lastLoaded) lastLoaded.products = (lastLoaded.products || []).filter(p => String(p.id) !== id);
+  try { await writeCatalogIndex(lastCatalogDocs.products, lastCatalogDocs.categories); } catch (e) { console.warn('Catalog index update skipped:', e); }
   return true;
 }
 
@@ -522,6 +586,7 @@ async function deleteCategory(categoryId) {
   mediaCache.category.set(id, null);
   lastCatalogDocs.categories = (lastCatalogDocs.categories || []).filter(c => String(c.id) !== id);
   if (lastLoaded) lastLoaded.categories = (lastLoaded.categories || []).filter(c => String(c.id) !== id);
+  try { await writeCatalogIndex(lastCatalogDocs.products, lastCatalogDocs.categories); } catch (e) { console.warn('Catalog index update skipped:', e); }
   return true;
 }
 
@@ -763,7 +828,7 @@ async function compressImageDataUrl(dataUrl, options = {}) {
 window.INKWAVES_FIREBASE = {
   app, db, ADMIN_UID,
   get auth() { return auth; },
-  reviewWall: reviewWallPromise, ensureReviewWall,
+  reviewWall: reviewWallPromise, ensureReviewWall, writeCatalogIndex,
   loadMergedData, saveWholeStore, optimizeCatalogMedia, restoreArchivedCatalog, deleteProduct, deleteCategory,
   loadProductMedia, loadCategoryMedia, loadReviewMedia, loadWallMedia, saveWallMedia,
   createCheckoutOrder, loadCheckoutOrders, loadOrderPhotos, updateCheckoutOrder, checkoutOrderId,
