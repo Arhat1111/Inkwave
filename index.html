@@ -21,6 +21,12 @@ src="https://www.facebook.com/tr?id=2345506546213079&ev=PageView&noscript=1"
 <!-- End Meta Pixel Code -->
 <script src="js/meta-pixel-v1.js?v=1"></script>
 <meta charset="utf-8"/>
+<script>/* Shared wall links (#wall/…): show "Opening your wall…" instead of flashing the homepage. */
+if(/^#(wall|layout)\//.test(location.hash)){document.documentElement.classList.add('wp-boot');setTimeout(function(){document.documentElement.classList.remove('wp-boot')},25000)}</script>
+<style>html.wp-boot body{overflow:hidden}
+html.wp-boot::before{content:"";position:fixed;inset:0;z-index:2147483000;background:#fff}
+html.wp-boot::after{content:"OPENING YOUR WALL\2026";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483001;padding-top:58px;min-width:200px;text-align:center;font:700 11px/1.4 Inter,system-ui,-apple-system,Arial,sans-serif;letter-spacing:.2em;color:#111;background:url(assets/inkwaves-wordmark.webp) center top/170px auto no-repeat;animation:wpBoot 1s ease-in-out infinite alternate}
+@keyframes wpBoot{from{opacity:.4}to{opacity:1}}</style>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="InkWave — affordable 300 GSM posters and custom prints by student founders from NITK Surathkal." name="description"/>
 <meta content="#ffffff" name="theme-color"/>
@@ -39,9 +45,8 @@ src="https://www.facebook.com/tr?id=2345506546213079&ev=PageView&noscript=1"
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js" crossorigin>
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js" crossorigin>
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js" crossorigin>
-<link rel="modulepreload" href="js/firebase-store-v104.js?v=114">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-lite.js" crossorigin>
+<link rel="modulepreload" href="js/firebase-store-v104.js?v=115">
 <link rel="dns-prefetch" href="//drive.google.com">
 </head>
 <body data-inkwaves-build="11.0">
@@ -321,14 +326,14 @@ src="https://www.facebook.com/tr?id=2345506546213079&ev=PageView&noscript=1"
   if(location.protocol !== 'http:' && location.protocol !== 'https:') return;
   const s=document.createElement('script');
   s.type='module';
-  s.src='js/firebase-store-v104.js?v=114';
+  s.src='js/firebase-store-v104.js?v=115';
   s.onerror=function(){
     window.INKWAVES_FIREBASE_LOAD_ERROR=new Error('Firebase module could not be loaded.');
     window.dispatchEvent(new CustomEvent('inkwaves-firebase-error',{detail:{message:'Firebase module could not be loaded.'}}));
   };
   document.head.appendChild(s);
 })();
-</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=22"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/custom-studio-v1.js?v=1"></script><script src="js/app-v114.js?v=126"></script><script src="js/wall-builder-v3.js?v=28"></script>
+</script><script src="js/payment-config.js?v=111"></script><script src="js/wall-layouts-v3.js?v=22"></script><script src="js/site-copy-v1.js?v=1"></script><script src="js/custom-studio-v1.js?v=1"></script><script src="js/app-v114.js?v=127"></script><script src="js/wall-builder-v3.js?v=29"></script>
 <script src="js/bottom-nav-v1.js?v=1" defer></script>
 </body>
 </html>

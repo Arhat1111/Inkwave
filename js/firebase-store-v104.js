@@ -1,9 +1,13 @@
 const FIREBASE_VERSION = "12.17.1";
+// The shop pages only read the catalog (and write checkout orders), so they use the small
+// "Firestore Lite" SDK and skip Firebase Auth: about a quarter of the code to download and run
+// on a phone. The admin page keeps the full SDK and signs in as before.
+const IS_ADMIN_PAGE = /admin/i.test(location.pathname);
 
 async function importFirebasePart(part) {
   const urls = [
     `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-${part}.js`,
-    `https://esm.sh/firebase@${FIREBASE_VERSION}/${part}`
+    `https://esm.sh/firebase@${FIREBASE_VERSION}/${part === 'firestore-lite' ? 'firestore/lite' : part}`
   ];
   let lastError;
   for (const url of urls) {
@@ -13,13 +17,20 @@ async function importFirebasePart(part) {
   throw lastError || new Error(`Firebase ${part} could not be loaded.`);
 }
 
-let appSdk, firestoreSdk, authSdk;
+let appSdk, firestoreSdk, authSdk = null;
 try {
-  [appSdk, firestoreSdk, authSdk] = await Promise.all([
-    importFirebasePart('app'),
-    importFirebasePart('firestore'),
-    importFirebasePart('auth')
-  ]);
+  if (IS_ADMIN_PAGE) {
+    [appSdk, firestoreSdk, authSdk] = await Promise.all([
+      importFirebasePart('app'),
+      importFirebasePart('firestore'),
+      importFirebasePart('auth')
+    ]);
+  } else {
+    [appSdk, firestoreSdk] = await Promise.all([
+      importFirebasePart('app'),
+      importFirebasePart('firestore-lite').catch(() => importFirebasePart('firestore'))
+    ]);
+  }
 } catch (error) {
   window.INKWAVES_FIREBASE_LOAD_ERROR = error;
   window.dispatchEvent(new CustomEvent('inkwaves-firebase-error', { detail: { message: String(error?.message || error) } }));
@@ -28,7 +39,6 @@ try {
 
 const { initializeApp } = appSdk;
 const { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc } = firestoreSdk;
-const { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } = authSdk;
 
 const firebaseConfig = {
   apiKey: "AIzaSyBwUGzv4TJoAbs0_WSAZe8pn0KHVdADcEg",
@@ -43,7 +53,33 @@ const firebaseConfig = {
 const ADMIN_UID = "WV1xGunguGhnMEl5XmelNztNVZx2";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const auth = getAuth(app);
+let auth = authSdk ? authSdk.getAuth(app) : null;
+// Auth is only downloaded on the shop pages if something actually needs it.
+async function ensureAuth() {
+  if (!authSdk) authSdk = await importFirebasePart('auth');
+  if (!auth) auth = authSdk.getAuth(app);
+  return auth;
+}
+
+// Start the two small reads the homepage needs first, at the same time as the big catalog read:
+//  · settings/store  — wall setups, prices, review text (lets a shared wall link open sooner)
+//  · settings/review-wall — small, ready-made photos for the sliding customer-review wall
+const docData = snap => (snap && snap.exists()) ? stripMeta(snap.data()) : null;
+let earlyStoreSnap = IS_ADMIN_PAGE ? null : getDoc(doc(db, 'settings', 'store')).catch(() => null);
+const IS_HOME_PAGE = !IS_ADMIN_PAGE && (!/\.html?$/i.test(location.pathname) || /\/index\.html?$/i.test(location.pathname));
+const reviewWallPromise = !IS_HOME_PAGE ? Promise.resolve(null)
+  : getDoc(doc(db, 'settings', 'review-wall')).then(docData).catch(() => null);
+if (earlyStoreSnap) earlyStoreSnap.then(snap => {
+  const data = docData(snap);
+  if (!data) return;
+  window.INKWAVES_EARLY_STORE = data;
+  window.dispatchEvent(new CustomEvent('inkwave-early-store', { detail: data }));
+});
+reviewWallPromise.then(data => {
+  if (!data || !Array.isArray(data.items) || !data.items.length) return;
+  window.INKWAVES_REVIEW_WALL = data;
+  window.dispatchEvent(new CustomEvent('inkwave-review-wall', { detail: data }));
+});
 
 let lastLoaded = null;
 let lastCatalogDocs = { products: [], categories: [] };
@@ -146,10 +182,12 @@ async function loadMergedData(baseData, options = {}) {
   });
 
   try {
+    const early = earlyStoreSnap;
+    earlyStoreSnap = null;                 // reuse the early read once; later loads read fresh
     const [products, categories, settingsSnap] = await Promise.all([
       readCollection('products'),
       readCollection('categories'),
-      getDoc(doc(db, 'settings', 'store'))
+      (early || Promise.resolve(null)).then(snap => snap || getDoc(doc(db, 'settings', 'store')))
     ]);
 
     lastCatalogDocs = {
@@ -225,6 +263,8 @@ async function loadMergedData(baseData, options = {}) {
     }
 
     lastLoaded = clone(base);
+    // The admin keeps the homepage review wall up to date (in the background).
+    if (includeAllMedia && IS_ADMIN_PAGE) ensureReviewWall(base.reviews).catch(e => console.warn('Review wall update skipped:', e));
     return base;
   } catch (error) {
     console.error('InkWave Firebase load failed:', error);
@@ -392,7 +432,50 @@ async function saveWholeStore(data) {
     categories: clone(categoryMetadata.map((item,index) => ({...item, order:index})))
   };
   lastLoaded = clone(current);
+  ensureReviewWall(current.reviews).catch(e => console.warn('Review wall update skipped:', e));
   return clone(current);
+}
+
+// ---------- Homepage review wall ----------
+// settings/review-wall holds small copies (about 420 px, ~18 KB) of up to two customer photos per
+// review, so the sliding wall on the homepage downloads well under 1 MB in one read instead of every
+// full-size review photo. Rebuilt by the admin page whenever the reviews change.
+const isRealReview = r => r && r.product !== 'Review placeholder' && String(r.name || '').toUpperCase() !== 'YOUR CUSTOMER';
+function reviewWallSig(reviews) {
+  return (reviews || []).filter(isRealReview).map(r => [
+    r.id, r.name, r.rating, r.text, r.location, r.product,
+    (Array.isArray(r.productImages) ? r.productImages : []).slice(0, 2).map(x => `${String(x).length}:${String(x).slice(-48)}`).join(',')
+  ].join('|')).join('~');
+}
+let reviewWallJob = null;
+async function ensureReviewWall(reviews, { force = false } = {}) {
+  if (!isAdminUser()) return false;
+  if (reviewWallJob) await reviewWallJob.catch(() => {});
+  reviewWallJob = (async () => {
+    const sig = reviewWallSig(reviews);
+    if (!force) {
+      const cur = docData(await getDoc(doc(db, 'settings', 'review-wall')));
+      if (cur && cur.sig === sig) return false;
+    }
+    const items = [];
+    for (const r of (reviews || []).filter(isRealReview)) {
+      const photos = [];
+      for (const src of (Array.isArray(r.productImages) ? r.productImages : []).filter(isInlineImage).slice(0, 2)) {
+        try { photos.push(await compressImageDataUrl(src, { maxChars: 24000, maxWidth: 420, maxHeight: 560 })); } catch {}
+      }
+      items.push(clean({ id: r.id, name: r.name || '', rating: Number(r.rating) || 5, text: String(r.text || ''),
+        location: r.location || '', product: r.product || '', photos }));
+    }
+    // Stay well under Firestore's 1 MB document limit: drop second photos first, then the oldest reviews.
+    let size = JSON.stringify(items).length;
+    for (let i = items.length - 1; size > 900000 && i >= 0; i--) {
+      if (items[i].photos.length > 1) { size -= items[i].photos[1].length; items[i].photos = items[i].photos.slice(0, 1); }
+    }
+    while (size > 900000 && items.length) size -= JSON.stringify(items.pop()).length;
+    await setDoc(doc(db, 'settings', 'review-wall'), { sig, items, updatedAt: new Date().toISOString() });
+    return true;
+  })();
+  return reviewWallJob;
 }
 
 async function removeLegacyCatalogItem(field, id) {
@@ -613,26 +696,28 @@ async function updateCheckoutOrder(orderId, patch) {
   await setDoc(doc(db,'orders',String(orderId)), clean({...patch, updatedAt:new Date().toISOString()}), {merge:true});
 }
 
-function currentUser() { return auth.currentUser; }
-function isAdminUser(user = auth.currentUser) { return Boolean(user && user.uid === ADMIN_UID); }
+function currentUser() { return auth ? auth.currentUser : null; }
+function isAdminUser(user = currentUser()) { return Boolean(user && user.uid === ADMIN_UID); }
 function requireAdmin() {
   if (!isAdminUser()) throw new Error('Your Firebase admin session is not authorized.');
 }
 
 async function signInAdmin(email, password) {
-  const credential = await signInWithEmailAndPassword(auth, String(email || '').trim(), password || '');
+  await ensureAuth();
+  const credential = await authSdk.signInWithEmailAndPassword(auth, String(email || '').trim(), password || '');
   if (!isAdminUser(credential.user)) {
-    await signOut(auth);
+    await authSdk.signOut(auth);
     throw new Error('This Firebase account is not authorized for InkWave admin.');
   }
   return credential.user;
 }
 
-async function signOutAdmin() { await signOut(auth); }
+async function signOutAdmin() { await ensureAuth(); await authSdk.signOut(auth); }
 async function getAdminIdToken(forceRefresh=false) { requireAdmin(); return auth.currentUser.getIdToken(Boolean(forceRefresh)); }
-function waitForAuth() {
+async function waitForAuth() {
+  await ensureAuth();
   return new Promise(resolve => {
-    const stop = onAuthStateChanged(auth, user => { stop(); resolve(user); });
+    const stop = authSdk.onAuthStateChanged(auth, user => { stop(); resolve(user); });
   });
 }
 
@@ -676,7 +761,9 @@ async function compressImageDataUrl(dataUrl, options = {}) {
 }
 
 window.INKWAVES_FIREBASE = {
-  app, db, auth, ADMIN_UID,
+  app, db, ADMIN_UID,
+  get auth() { return auth; },
+  reviewWall: reviewWallPromise, ensureReviewWall,
   loadMergedData, saveWholeStore, optimizeCatalogMedia, restoreArchivedCatalog, deleteProduct, deleteCategory,
   loadProductMedia, loadCategoryMedia, loadReviewMedia, loadWallMedia, saveWallMedia,
   createCheckoutOrder, loadCheckoutOrders, loadOrderPhotos, updateCheckoutOrder, checkoutOrderId,

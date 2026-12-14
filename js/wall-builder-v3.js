@@ -456,6 +456,11 @@
   // A wall page opened before its posters arrived fills its editor as soon as they do.
   function refreshOpenWall() {
     if (pageState.waiting && openWallPage(pageState.waiting)) { pageState.waiting = null; return; }
+    // A link to a wall that no longer exists: once the store has loaded, show the homepage instead.
+    if (pageState.waiting && typeof siteData !== 'undefined' && siteData?.__live && !rawSetups().some(k => k && String(k.id) === String(pageState.waiting))) {
+      pageState.waiting = null;
+      document.documentElement.classList.remove('wp-boot');
+    }
     if (!pageState.open || pageState.mode !== 'setup') return;
     const x = setupList().find(k => String(k.id) === String(pageState.id));
     if (!x) return;
@@ -669,6 +674,7 @@
       panel.classList.add('in-page');
       pg.hidden = false;
       document.documentElement.classList.add('wall-page-open');
+      document.documentElement.classList.remove('wp-boot');   // the "Opening your wall…" screen
       pageState.open = true;
     }
     pageState.mode = mode;
@@ -753,7 +759,7 @@
     const m = location.hash.match(/^#wall\/(.+)$/), k = location.hash.match(/^#layout\/(.+)$/);
     if (m) { if (!openWallPage(decodeURIComponent(m[1]))) pageState.waiting = decodeURIComponent(m[1]); }
     else if (k) { if (!openLayoutPage(decodeURIComponent(k[1])) && pageState.open) closeWallPage(); }
-    else if (pageState.open) closeWallPage();
+    else { if (pageState.open) closeWallPage(); document.documentElement.classList.remove('wp-boot'); }
   }
   function goToWall(id) {
     if (location.hash === `#wall/${encodeURIComponent(id)}`) return openWallPage(id);
@@ -1061,6 +1067,8 @@
     q('#addWallToBag').addEventListener('click', addToBag);
   }
 
+  // Called by the shop script when the wall list arrives ahead of the full catalog (shared wall links).
+  window.inkwaveWallEarly = () => { applyAdminPrices(); refreshOpenWall(); };
   function applyAdminPrices() {
     const map = (typeof siteData !== 'undefined' && siteData?.settings?.wallPrices) || {};
     if (window.inkwaveApplyWallPrices && window.inkwaveApplyWallPrices(map)) {
