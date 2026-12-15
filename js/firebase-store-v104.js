@@ -41,16 +41,16 @@ const { initializeApp } = appSdk;
 const { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc } = firestoreSdk;
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBwUGzv4TJoAbs0_WSAZe8pn0KHVdADcEg",
-  authDomain: "inkwaves-51327.firebaseapp.com",
-  projectId: "inkwaves-51327",
-  storageBucket: "inkwaves-51327.firebasestorage.app",
-  messagingSenderId: "743178781397",
-  appId: "1:743178781397:web:37a2ef39977ec002c7585c",
-  measurementId: "G-QEVB57QL8Q"
+  apiKey: "AIzaSyCfwrgut4TcYmP85sGLYfCGbFn_DEugv-k",
+  authDomain: "inkwave-c643c.firebaseapp.com",
+  projectId: "inkwave-c643c",
+  storageBucket: "inkwave-c643c.firebasestorage.app",
+  messagingSenderId: "632204701938",
+  appId: "1:632204701938:web:b35f7b9eb83527e1a0606b",
+  measurementId: "G-Y2F9RYQ2NB"
 };
 
-const ADMIN_UID = "WV1xGunguGhnMEl5XmelNztNVZx2";
+const ADMIN_UID = "IM7TbsW3suTi3DxPxCf8UD6zvon2";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 let auth = authSdk ? authSdk.getAuth(app) : null;
