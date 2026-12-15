@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>InkWave · copy to the new Firebase</title>
+<style>
+  :root{--ink:#0c0c0c;--muted:#666;--line:#e3e3e3;--ok:#18794e;--warn:#a15c00;--bad:#c0392b;--acc:#e2ed52}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f6f6f3}
+  main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+  .lead{color:var(--muted);margin:0 0 20px}
+  section{background:#fff;border:1.5px solid var(--ink);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+  section.off{opacity:.55}
+  h2{font-size:15px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  .hint{color:var(--muted);margin:0 0 10px;font-size:14px}
+  form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  input{flex:1 1 200px;font:inherit;padding:10px 12px;border:1.5px solid #bbb;border-radius:10px;background:#fff}
+  button{font:inherit;font-weight:700;padding:10px 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--acc);cursor:pointer}
+  button.ghost{background:#fff}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .who{font-weight:600;flex-basis:100%;min-height:1.4em}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .state{font-weight:700;margin:0 0 8px}
+  .rows{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:12px 0}
+  .rows div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  #log{background:#111;color:#ddd;border-radius:10px;padding:10px 12px;font:12px/1.5 ui-monospace,Consolas,monospace;max-height:280px;overflow:auto;white-space:pre-wrap;margin:10px 0 0}
+  #log .warn{color:#f5c26b} #log .bad{color:#ff8a80} #log .ok{color:#8ee3a8}
+  .done{background:#eef9f1;border-color:var(--ok)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Copy InkWave to the new Firebase</h1>
+  <p class="lead">This copies the catalog, images, walls, reviews, settings and orders from the old database to the new one. Nothing in the old database is changed or deleted. Keep this tab open until it says <b>Done</b>.</p>
+
+  <section id="s1">
+    <h2>1 · Old database</h2>
+    <p class="state" id="oldState">Checking…</p>
+    <p class="hint" id="oldHint"></p>
+    <button class="ghost" id="recheck" type="button">Check again</button>
+  </section>
+
+  <section id="s2">
+    <h2>2 · Sign in to the OLD admin</h2>
+    <p class="hint">The email and password you use on the InkWave Admin page today. Needed to copy the orders.</p>
+    <form id="oldForm" autocomplete="on">
+      <input name="email" type="email" placeholder="Old admin email" autocomplete="username" required>
+      <input name="password" type="password" placeholder="Old admin password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+      <span class="who" id="oldWho"></span>
+    </form>
+  </section>
+
+  <section id="s3">
+    <h2>3 · Sign in to the NEW admin</h2>
+    <p class="hint">The user you added in the new Firebase project (Authentication → Users).</p>
+    <form id="newForm" autocomplete="on">
+      <input name="email" type="email" placeholder="New admin email" autocomplete="username" required>
+      <input name="password" type="password" placeholder="New admin password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+      <span class="who" id="newWho"></span>
+    </form>
+  </section>
+
+  <section id="s4">
+    <h2>4 · Copy</h2>
+    <p class="hint" id="goHint">Finish steps 1–3 first.</p>
+    <div class="actions">
+      <button id="go" type="button" disabled>Start copy</button>
+      <button id="again" type="button" class="ghost" disabled>Copy any new orders</button>
+      <button id="reset" type="button" class="ghost">Start over</button>
+    </div>
+    <div class="rows" id="rows"></div>
+    <pre id="log"></pre>
+  </section>
+</main>
+
+<script type="module">
+const V = '12.17.1';
+const OLD_CONFIG = {
+  apiKey: "AIzaSyBwUGzv4TJoAbs0_WSAZe8pn0KHVdADcEg",
+  authDomain: "inkwaves-51327.firebaseapp.com",
+  projectId: "inkwaves-51327",
+  storageBucket: "inkwaves-51327.firebasestorage.app",
+  messagingSenderId: "743178781397",
+  appId: "1:743178781397:web:37a2ef39977ec002c7585c"
+};
+const OLD_ADMIN_UID = "WV1xGunguGhnMEl5XmelNztNVZx2";
+const NEW_CONFIG = /*NEW_CONFIG*/{"apiKey": "AIzaSyCfwrgut4TcYmP85sGLYfCGbFn_DEugv-k", "authDomain": "inkwave-c643c.firebaseapp.com", "projectId": "inkwave-c643c", "storageBucket": "inkwave-c643c.firebasestorage.app", "messagingSenderId": "632204701938", "appId": "1:632204701938:web:b35f7b9eb83527e1a0606b", "measurementId": "G-Y2F9RYQ2NB"}/*END_NEW_CONFIG*/;
+const NEW_ADMIN_UID = /*NEW_UID*/"IM7TbsW3suTi3DxPxCf8UD6zvon2"/*END_NEW_UID*/;
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function log(msg, cls = '') {
+  const line = document.createElement('div');
+  line.textContent = `${new Date().toLocaleTimeString()}  ${msg}`;
+  if (cls) line.className = cls;
+  $('#log').append(line);
+  $('#log').scrollTop = 1e9;
+}
+
+let A, F, AU;
+try {
+  const base = `https://www.gstatic.com/firebasejs/${V}/`;
+  [A, F, AU] = await Promise.all([
+    import(base + 'firebase-app.js'),
+    import(base + 'firebase-firestore-lite.js'),
+    import(base + 'firebase-auth.js')
+  ]);
+} catch (e) {
+  $('#oldState').textContent = 'Could not load Firebase. Check your internet and reload this page.';
+  $('#oldState').className = 'state bad';
+  throw e;
+}
+
+const oldApp = A.initializeApp(OLD_CONFIG, 'old');
+const newApp = A.initializeApp(NEW_CONFIG, 'new');
+const oldAuth = AU.initializeAuth(oldApp, { persistence: AU.inMemoryPersistence });
+const newAuth = AU.initializeAuth(newApp, { persistence: AU.inMemoryPersistence });
+const oldDb = F.getFirestore(oldApp);
+const newDb = F.getFirestore(newApp);
+
+// Progress survives a reload, so a second run carries on where the first one stopped.
+const PKEY = 'iw-move:' + NEW_CONFIG.projectId;
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch { progress = {}; }
+const saveProgress = () => { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch {} };
+
+const PLAN = [
+  { name: 'settings', label: 'Settings, walls, reviews & images', page: 12,
+    // These two are rebuilt by the new admin page, so they are not copied.
+    skip: id => id === 'review-wall' || /^catalog-index(-\d+)?$/.test(id) },
+  { name: 'categories', label: 'Categories', page: 200 },
+  { name: 'products', label: 'Products', page: 150 },
+  { name: 'orders', label: 'Orders', page: 40, sub: 'photos' }
+];
+
+let oldOpen = false, oldUser = null, newUser = null, running = false, reads = 0, writes = 0;
+
+function renderRows() {
+  const rows = $('#rows'); rows.innerHTML = '';
+  for (const spec of PLAN) {
+    const p = progress[spec.name] || {};
+    const a = document.createElement('div'); a.textContent = spec.label;
+    const b = document.createElement('div');
+    b.textContent = p.done ? `${p.count || 0} ✓` : (p.count ? `${p.count}…` : '—');
+    if (spec.sub && p.subCount) b.textContent += `  (+${p.subCount} photos)`;
+    rows.append(a, b);
+  }
+}
+
+function update() {
+  const ready = oldOpen && oldUser && newUser && !running;
+  $('#go').disabled = !ready;
+  $('#again').disabled = !(ready && PLAN.every(s => progress[s.name]?.done));
+  $('#reset').disabled = running;
+  const hint = $('#goHint');
+  if (running) hint.textContent = 'Copying… keep this tab open.';
+  else if (!oldOpen) hint.textContent = 'Waiting for the old database to unlock (step 1).';
+  else if (!oldUser || !newUser) hint.textContent = 'Sign in to both admins (steps 2 and 3).';
+  else if (PLAN.every(s => progress[s.name]?.done)) hint.textContent = 'Everything is copied. Use “Copy any new orders” after switching the website over.';
+  else if (Object.keys(progress).length) hint.textContent = 'Ready. Press Start copy to carry on from where it stopped.';
+  else hint.textContent = 'Ready. This usually takes a few minutes.';
+  renderRows();
+}
+
+function friendly(e) {
+  const c = String(e?.code || '');
+  if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return 'Wrong email or password.';
+  if (c.includes('too-many-requests')) return 'Too many tries. Wait a few minutes and try again.';
+  if (c.includes('network')) return 'Network problem. Check your internet and try again.';
+  if (c.includes('operation-not-allowed')) return 'Email/Password sign-in is not switched on in this Firebase project (Authentication → Sign-in method).';
+  if (c.includes('permission-denied')) return 'Firebase refused this (permission denied). Check that the new database rules are published and use the right admin UID.';
+  if (c.includes('resource-exhausted')) return 'The old database hit its daily free limit again.';
+  return e?.message || String(e);
+}
+
+async function checkOld() {
+  const st = $('#oldState'), hint = $('#oldHint');
+  st.textContent = 'Checking…'; st.className = 'state';
+  try {
+    await F.getDoc(F.doc(oldDb, 'settings', 'store'));
+    oldOpen = true;
+    st.textContent = 'Unlocked ✓ Ready to copy.'; st.className = 'state ok';
+    hint.textContent = 'Copy now, before visitors use up today’s free limit again.';
+  } catch (e) {
+    oldOpen = false;
+    if (String(e?.code).includes('resource-exhausted')) {
+      st.textContent = 'Still locked by today’s free limit.'; st.className = 'state warn';
+      hint.textContent = 'It unlocks at about 1:30 PM India time. This page checks again every minute by itself. You can sign in below while you wait.';
+    } else {
+      st.textContent = 'Could not reach the old database.'; st.className = 'state bad';
+      hint.textContent = friendly(e);
+    }
+  }
+  update();
+}
+$('#recheck').onclick = checkOld;
+setInterval(() => { if (!oldOpen && !running) checkOld(); }, 60000);
+
+async function signIn(form, auth, expectedUid, whoEl, label) {
+  const btn = form.querySelector('button');
+  btn.disabled = true; whoEl.textContent = 'Signing in…'; whoEl.className = 'who';
+  try {
+    const email = form.email.value.trim();
+    const cred = await AU.signInWithEmailAndPassword(auth, email, form.password.value);
+    if (cred.user.uid !== expectedUid) {
+      await AU.signOut(auth);
+      throw new Error(`That account isn't the ${label} admin. Use the ${label} admin email.`);
+    }
+    form.password.value = '';
+    whoEl.textContent = `Signed in as ${email} ✓`; whoEl.className = 'who ok';
+    return cred.user;
+  } catch (e) {
+    whoEl.textContent = friendly(e); whoEl.className = 'who bad';
+    return null;
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('#oldForm').onsubmit = async ev => { ev.preventDefault(); oldUser = await signIn(ev.target, oldAuth, OLD_ADMIN_UID, $('#oldWho'), 'old'); update(); };
+$('#newForm').onsubmit = async ev => { ev.preventDefault(); newUser = await signIn(ev.target, newAuth, NEW_ADMIN_UID, $('#newWho'), 'new'); update(); };
+
+// ---------- copying ----------
+class OldLocked extends Error {}
+
+async function retry(fn, what) {
+  let wait = 1500;
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      const c = String(e?.code || '');
+      if (c.includes('resource-exhausted') && what === 'read') throw new OldLocked('locked');
+      if (c.includes('permission-denied') || c.includes('unauthenticated') || i >= 4) throw e;
+      log(`${what === 'read' ? 'Reading' : 'Saving'} hiccup (${c || e.message}). Trying again…`, 'warn');
+      await sleep(wait); wait *= 2;
+    }
+  }
+}
+
+// Map values from the old database onto the new one (references must point at the new project).
+function convert(v) {
+  if (v instanceof F.DocumentReference) return F.doc(newDb, v.path);
+  if (Array.isArray(v)) return v.map(convert);
+  if (v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype) {
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = convert(v[k]);
+    return o;
+  }
+  return v;
+}
+
+function approxSize(data) {
+  try { return JSON.stringify(data).length; } catch { return 50000; }
+}
+
+let ops = [], opBytes = 0;
+async function put(path, data) {
+  const size = approxSize(data) + path.length + 200;
+  if (ops.length && (opBytes + size > 6000000 || ops.length >= 400)) await flush();
+  ops.push([path, data]); opBytes += size;
+}
+async function flush() {
+  if (!ops.length) return;
+  const batchOps = ops; ops = []; opBytes = 0;
+  await retry(() => {
+    const batch = F.writeBatch(newDb);
+    for (const [p, d] of batchOps) batch.set(F.doc(newDb, p), d);
+    return batch.commit();
+  }, 'write');
+  writes += batchOps.length;
+}
+
+async function readPage(path, last, size) {
+  const cons = [F.orderBy(F.documentId())];
+  if (last) cons.push(F.startAfter(last));
+  cons.push(F.limit(size));
+  const snap = await retry(() => F.getDocs(F.query(F.collection(oldDb, path), ...cons)), 'read');
+  reads += Math.max(1, snap.size);
+  return snap;
+}
+
+async function copySub(path) {
+  let last = null, n = 0;
+  for (;;) {
+    const snap = await readPage(path, last, 20);
+    for (const d of snap.docs) { await put(`${path}/${d.id}`, convert(d.data())); n++; }
+    if (snap.size < 20) break;
+    last = snap.docs[snap.docs.length - 1].id;
+  }
+  return n;
+}
+
+async function copyCollection(spec) {
+  const p = progress[spec.name] || (progress[spec.name] = { last: null, count: 0, done: false });
+  if (p.done) { log(`${spec.label}: already copied (${p.count}).`); return; }
+  log(`${spec.label}: copying…`);
+  for (;;) {
+    const snap = await readPage(spec.name, p.last, spec.page);
+    let n = 0, subs = 0, skipped = 0;
+    for (const d of snap.docs) {
+      if (spec.skip && spec.skip(d.id)) { skipped++; continue; }
+      await put(`${spec.name}/${d.id}`, convert(d.data())); n++;
+      if (spec.sub) subs += await copySub(`${spec.name}/${d.id}/${spec.sub}`);
+    }
+    await flush();
+    if (snap.size) {
+      p.last = snap.docs[snap.docs.length - 1].id;
+      p.count += n; p.skipped = (p.skipped || 0) + skipped; if (spec.sub) p.subCount = (p.subCount || 0) + subs;
+      saveProgress(); renderRows();
+    }
+    if (snap.size < spec.page) break;
+  }
+  p.done = true; saveProgress(); renderRows();
+  log(`${spec.label}: ${p.count} copied${spec.sub ? ` (+${p.subCount || 0} photos)` : ''} ✓`, 'ok');
+}
+
+async function countOf(db, name) {
+  try { return (await F.getCount(F.collection(db, name))).data().count; } catch { return null; }
+}
+
+async function verify() {
+  log('Checking the counts in both databases…');
+  let allOk = true;
+  for (const spec of PLAN) {
+    const [o, n] = await Promise.all([countOf(oldDb, spec.name), countOf(newDb, spec.name)]);
+    if (o == null || n == null) { log(`${spec.label}: could not count (old ${o ?? '?'}, new ${n ?? '?'}).`, 'warn'); continue; }
+    const skipped = spec.name === 'settings' ? (progress.settings?.skipped || 0) : 0;
+    const ok = n >= o - skipped;
+    if (!ok) allOk = false;
+    log(`${spec.label}: old ${o} · new ${n} ${ok ? '✓' : '✗ missing ' + (o - skipped - n)}`, ok ? 'ok' : 'bad');
+  }
+  return allOk;
+}
+
+async function runCopy() {
+  running = true; update(); reads = 0; writes = 0;
+  const t0 = Date.now();
+  try {
+    for (const spec of PLAN) await copyCollection(spec);
+    const ok = await verify();
+    const mins = ((Date.now() - t0) / 60000).toFixed(1);
+    if (ok) {
+      log(`Done in ${mins} min ✓ (${reads} reads, ${writes} saves). Now upload the new website file, then press “Copy any new orders”.`, 'ok');
+      $('#s4').classList.add('done');
+    } else {
+      log('Some documents are missing. Press “Start over” and run the copy again, or send Claude a screenshot.', 'bad');
+    }
+  } catch (e) {
+    if (e instanceof OldLocked) {
+      oldOpen = false;
+      log('The old database hit its daily free limit while copying. Your progress is saved. Press Start copy again after it unlocks (about 1:30 PM India time).', 'bad');
+      checkOld();
+    } else {
+      log(`Stopped: ${friendly(e)} Your progress is saved. Press Start copy to carry on.`, 'bad');
+      console.error(e);
+    }
+  } finally {
+    ops = []; opBytes = 0;
+    running = false; update();
+  }
+}
+
+// Orders placed on the old database after the copy (before the website switched over).
+async function copyNewOrders() {
+  running = true; update(); reads = 0; writes = 0;
+  try {
+    log('Looking for orders that are not in the new database yet…');
+    const have = new Set();
+    let last = null;
+    for (;;) {
+      const cons = [F.orderBy(F.documentId())]; if (last) cons.push(F.startAfter(last)); cons.push(F.limit(300));
+      const snap = await retry(() => F.getDocs(F.query(F.collection(newDb, 'orders'), ...cons)), 'write');
+      snap.docs.forEach(d => have.add(d.id));
+      if (snap.size < 300) break;
+      last = snap.docs[snap.docs.length - 1].id;
+    }
+    let added = 0, photos = 0; last = null;
+    for (;;) {
+      const snap = await readPage('orders', last, 100);
+      for (const d of snap.docs) {
+        if (have.has(d.id)) continue;
+        await put(`orders/${d.id}`, convert(d.data())); added++;
+        photos += await copySub(`orders/${d.id}/photos`);
+        log(`New order copied: ${d.id}`, 'ok');
+      }
+      await flush();
+      if (snap.size < 100) break;
+      last = snap.docs[snap.docs.length - 1].id;
+    }
+    log(added ? `${added} new order(s) copied (+${photos} photos) ✓` : 'No new orders. Everything is in the new database ✓', 'ok');
+  } catch (e) {
+    if (e instanceof OldLocked) log('The old database is locked by its daily limit. Try again after about 1:30 PM India time.', 'bad');
+    else log(`Stopped: ${friendly(e)}`, 'bad');
+  } finally {
+    ops = []; opBytes = 0;
+    running = false; update();
+  }
+}
+
+$('#go').onclick = runCopy;
+$('#again').onclick = copyNewOrders;
+$('#reset').onclick = () => {
+  if (!confirm('Start the copy again from the beginning? (Nothing gets deleted. It just copies everything again.)')) return;
+  progress = {}; saveProgress(); $('#log').textContent = ''; $('#s4').classList.remove('done'); update();
+};
+
+update();
+checkOld();
+</script>
+</body>
+</html>
